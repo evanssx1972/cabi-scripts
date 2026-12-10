@@ -1,31 +1,108 @@
 # IT Infrastructure Scripts
 
-PowerShell and bash scripts used by CABI IT Infrastructure.
-Source of truth: Azure DevOps repo `it-scripts`. `C:\Scripts` on each admin PC is a working copy of it.
+PowerShell, bash and Python used by CABI IT Infrastructure, including all the Grafana monitoring code
+(collectors, alert rules, dashboard builders, hubs).
+
+- **Source of truth:** private GitHub repo `evanssx1972/cabi-scripts` (planned move to CABI TFS / Azure DevOps).
+- **Working copies:** `C:\Scripts` on each admin PC.
+- **Secrets:** never in the repo. They live in `%USERPROFILE%\.cabi-secrets\` on each PC (see below).
 
 ## Rules
 
-1. **Never commit secrets.** No passwords, API keys, PFX files or `*key*.xml`. Use `Read-Host -AsSecureString`,
-   the SecretManagement module, managed identities or gMSAs. `.gitignore` blocks the common ones; still check
-   `git status` before every commit.
+1. **Never commit secrets.** No passwords, API keys, tokens, `.pem`/`.pfx` files or `*key*.xml`. Scripts read secrets
+   from `%USERPROFILE%\.cabi-secrets\` or environment variables. `.gitignore` blocks the common file types, but
+   always look at what you are about to commit. If a secret ever does get pushed: **rotate it first**, then clean up.
 2. **No version numbers in file names.** No `-v2`, `_old`, `OLD BEFORE CHANGE`. Git keeps every version: change
    the file, commit with a clear message.
-3. **Output does not live with the scripts.** Reports, logs, CSV exports and run folders go to `C:\ScriptOutput`
-   (or a share), not into the repo.
+3. **Output does not live with the scripts.** Reports, logs, CSV exports, audit dumps and run folders go to
+   `C:\ScriptOutput` (or a share), not into the repo. `.gitignore` excludes `*.csv`, `*.log`, `*.zip`, `*.docx`,
+   `*.xlsx`, `*.exe` and the audit folders, so they stay on your PC only and are **not backed up by Git**.
 4. **Every script starts with a help header** (`.SYNOPSIS`, `.DESCRIPTION`, `.EXAMPLE`, `.NOTES` with owner).
 5. **Name scripts Verb-Noun** using approved verbs (`Get-Verb`), e.g. `Get-MfaStatusReport.ps1`.
+6. **The repo is the master copy.** Don't edit files directly on `kubernetes-master-01` or other servers. Change
+   them here, commit, then deploy. If you had to hot-fix on a server, copy the change back the same day.
+7. **Never `git push --force`, and never `git pull` from an unknown remote.** If Git refuses a push or pull, stop
+   and find out why first.
 
-## Day-to-day workflow (VS Code)
+## Secrets on each PC
 
-1. Open `C:\Scripts` in VS Code. Before starting, click **Sync** (or run `git pull`) to get the latest.
+| Secret | Where it lives | Used by |
+|---|---|---|
+| Freshservice API key | `%USERPROFILE%\.cabi-secrets\freshservice-key.txt` | `Get-MonthlyFacts.ps1`, `New-OpsTeamAgenda.ps1` |
+| Freshservice API key (Planner sync) | `%APPDATA%\CabiWorkPlan\freshservice-key.xml` | `Sync-WorkPlanToPlanner.ps1` |
+| Zabbix API token | `%USERPROFILE%\.cabi-secrets\zabbix-token.txt` or `$env:ZABBIX_API_TOKEN` | `Import-WugToZabbix.ps1`, `Remove-DuplicateHosts.ps1`, `Switch-WindowsToPassive.ps1` |
+| Zabbix SNMP community | `$env:ZABBIX_SNMP_COMMUNITY` (user environment variable) | `Import-WugToZabbix.ps1` |
+| AWS EC2 key pairs (`*.pem`) | `%USERPROFILE%\.cabi-secrets\` | `aws-rebuild-juno.ps1` saves new keys here |
+| Grafana / collector credentials | Kubernetes Secrets on the cluster, and `~/.config/cabi/*.env` on `kubernetes-master-01` | Collectors, `publish_hubs.py` |
+
+Only your own account can read `.cabi-secrets`. Add new secrets there, never in `C:\Scripts`:
+
+```powershell
+$v = Read-Host 'Value'; Set-Content "$env:USERPROFILE\.cabi-secrets\<name>.txt" $v.Trim(); Remove-Variable v
+```
+
+## How changes reach GitHub
+
+### Automatic (hourly sync)
+
+`Sync-Scripts.ps1` runs as the scheduled task **Sync C-Scripts** at logon and every hour. It commits **everything in
+`C:\Scripts` that `.gitignore` doesn't exclude**, pulls the other laptop's changes, then pushes.
+Log: `%LOCALAPPDATA%\Sync-Scripts.log`.
+
+- Anything you save in `C:\Scripts` is on GitHub within the hour. Never drop a key, export or personal file there.
+- If the log says `PULL FAILED`, the same file was changed on both laptops. Open VS Code, fix the conflict, commit,
+  push.
+- To review changes before they go up (for example while Claude is editing), pause it, then turn it back on:
+
+```powershell
+Disable-ScheduledTask -TaskName 'Sync C-Scripts'
+Enable-ScheduledTask  -TaskName 'Sync C-Scripts'
+```
+
+### Manual (VS Code)
+
+1. Open `C:\Scripts` in VS Code. Click **Sync** (or run `git pull`) to get the latest.
 2. Make the change (or let Claude make it).
-3. Open the **Source Control** panel (Ctrl+Shift+G). Click a file to see exactly what changed (red = removed,
-   green = added).
-4. Type a short message saying *why* (e.g. "Fix DNS false positive on RODCs") and click **Commit**.
-5. Click **Sync Changes** to push to Azure DevOps.
+3. Open **Source Control** (Ctrl+Shift+G). Click each file to see what changed (red = removed, green = added).
+   Check nothing secret is in it.
+4. Type a short message saying *why* (e.g. "Meraki: alert on firmware out of date") and click **Commit**.
+5. Click **Sync Changes** to push.
 
 Undo an uncommitted change: right-click the file in Source Control, then **Discard Changes**.
-Go back to an older version: in Azure DevOps, open the file, then **History**.
+See or restore an older version: right-click the file, then **Open Timeline**. Or in PowerShell:
+
+```powershell
+git log --oneline -- Meraki\meraki-metrics.py          # list versions
+git checkout <hash> -- Meraki\meraki-metrics.py        # bring one back, then commit
+```
+
+## Working with Claude
+
+- Claude edits files in `C:\Scripts` through the Claude desktop app (the folder must be added to the chat). It can't
+  run Git or commands on your PC: you review, commit and deploy.
+- Pause the hourly sync first if you want to read Claude's changes before they are pushed.
+- Claude gives the install/deploy commands with every change. Run them from `C:\Scripts` (not `C:\Windows\System32`).
+
+## Deploying to the Kubernetes master
+
+The Grafana code runs on `kubernetes-master-01`. After committing:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File C:\Scripts\deploy-to-master.ps1               # everything it knows about
+powershell -ExecutionPolicy Bypass -File C:\Scripts\deploy-to-master.ps1 -Only hubs    # just republish the hubs
+```
+
+For anything `deploy-to-master.ps1` doesn't cover yet, copy the folder with `scp` and run its `install-*.sh` on the
+master, as given with the change.
+
+## Setting up a new PC
+
+```powershell
+git clone https://github.com/evanssx1972/cabi-scripts.git C:\Scripts
+$s = "$env:USERPROFILE\.cabi-secrets"; New-Item -ItemType Directory -Force $s | Out-Null
+icacls $s /inheritance:r /grant:r "$(whoami):(OI)(CI)F"
+# then add the secrets from the table above, and register the sync task (see the header of Sync-Scripts.ps1)
+```
 
 ## Inventory
 
