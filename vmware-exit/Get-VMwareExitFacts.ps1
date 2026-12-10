@@ -27,14 +27,18 @@ param(
     [string]$K8sPool = 'Kubernetes',
     [string]$MasterPattern = 'master',
     [string[]]$ExpectedRules = @('k8s-masters-separate', 'k8s-workers-a', 'k8s-workers-b'),
-    [string]$OutRoot = (Join-Path $PSScriptRoot 'out'),
+    [string]$OutRoot = '',                            # default: .\out next to this script
     [ValidateRange(5, 60)][int]$LatencyMinutes = 60,
     [ValidateRange(50, 100)][int]$MaxRamPct = 85      # fill level allowed on the hosts left after removing some
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $OutRoot) {
+    $here = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
+    $OutRoot = Join-Path $here 'out'
+}
 if (-not (Get-Module -ListAvailable -Name VMware.VimAutomation.Core)) {
-    throw 'PowerCLI not found. Install it with:  Install-Module VCF.PowerCLI -Scope CurrentUser   (or VMware.PowerCLI)'
+    throw 'PowerCLI not found. Install it with:  Install-Module VCF.PowerCLI -Scope CurrentUser -AllowClobber'
 }
 Import-Module VMware.VimAutomation.Core
 Set-PowerCLIConfiguration -Scope Session -InvalidCertificateAction Ignore -Confirm:$false | Out-Null
@@ -59,6 +63,9 @@ function ConvertTo-MdTable($rows, [string[]]$cols) {
     $body = foreach ($r in $rows) { '| ' + (($cols | ForEach-Object { "$($r.$_)" -replace '\|', '/' }) -join ' | ') + ' |' }
     (@($head, $sep) + @($body)) -join "`n"
 }
+function Get-Items($table, [string]$key) {
+    if ($key -and $table.ContainsKey($key)) { $table[$key] }
+}
 function Get-LatencyStats($entities, [string[]]$counters) {
     # realtime stats = 20-second samples, kept for one hour
     $n = [int]($LatencyMinutes * 3)
@@ -68,13 +75,15 @@ function Get-LatencyStats($entities, [string[]]$counters) {
 Write-Host "Connecting to $VCenter (read-only queries only)..." -ForegroundColor Green
 $vi = Connect-VIServer -Server $VCenter
 try {
-    $found = if ($Cluster.Count) { Get-Cluster -Name $Cluster } else { Get-Cluster }
+    # module-qualified: the Failover Clustering module has its own Get-Cluster
+    $found = if ($Cluster.Count) { VMware.VimAutomation.Core\Get-Cluster -Name $Cluster } else { VMware.VimAutomation.Core\Get-Cluster }
     $clusters = @($found | Sort-Object Name)
     if (-not $clusters.Count) { throw 'No clusters found in vCenter.' }
     $clusterNames = @($clusters.Name)
     $vmhosts = @(Get-VMHost -Location $clusters | Sort-Object Name -Unique)
     $vms = @(Get-VM -Location $clusters | Sort-Object Id -Unique)
     $vmById = @{}; foreach ($v in $vms) { $vmById[$v.Id] = $v.Name }
+    $clusterByHost = @{}; foreach ($h in $vmhosts) { $clusterByHost[$h.ExtensionData.MoRef.Value] = $h.Parent.Name }
     # hosts registered in vCenter but outside these clusters (standalone hosts) - listed so nothing is missed
     $otherHosts = @(Get-VMHost | Where-Object { $clusterNames -notcontains $_.Parent.Name } | ForEach-Object {
         [pscustomobject]@{ Host = $_.Name; Parent = $_.Parent.Name; VMs = @(Get-VM -Location $_).Count } })
@@ -140,9 +149,17 @@ try {
     # ------------------------------------------------------------------ 2. VMs
     $snapsByVm = @{}; $disksByVm = @{}; $netsByVm = @{}
     Invoke-Section 'Snapshots, disks and NICs' {
-        foreach ($s in @(Get-Snapshot -VM $vms -ErrorAction SilentlyContinue)) { $snapsByVm[$s.VM.Name] = @($snapsByVm[$s.VM.Name]) + $s | Where-Object { $_ } }
-        foreach ($d in @(Get-HardDisk -VM $vms -ErrorAction SilentlyContinue)) { $disksByVm[$d.Parent.Name] = @($disksByVm[$d.Parent.Name]) + $d | Where-Object { $_ } }
-        foreach ($n in @(Get-NetworkAdapter -VM $vms -ErrorAction SilentlyContinue)) { $netsByVm[$n.Parent.Name] = @($netsByVm[$n.Parent.Name]) + $n | Where-Object { $_ } }
+        foreach ($pair in @(@($snapsByVm, (Get-Snapshot -VM $vms -ErrorAction SilentlyContinue), 'VM'),
+                            @($disksByVm, (Get-HardDisk -VM $vms -ErrorAction SilentlyContinue), 'Parent'),
+                            @($netsByVm, (Get-NetworkAdapter -VM $vms -ErrorAction SilentlyContinue), 'Parent'))) {
+            $table = $pair[0]
+            foreach ($item in @($pair[1])) {
+                if (-not $item) { continue }
+                $k = $item.($pair[2]).Name
+                if (-not $table.ContainsKey($k)) { $table[$k] = [System.Collections.Generic.List[object]]::new() }
+                $table[$k].Add($item)
+            }
+        }
     }
     $vmRows = @(Invoke-Section 'VMs' {
         foreach ($v in $vms) {
@@ -152,10 +169,11 @@ try {
                    elseif ($cfg.GuestId -match '^win') { 'windowsGuest' }
                    elseif ($cfg.GuestId -match 'linux|rhel|centos|ubuntu|debian|sles|oracle|rocky|alma|photon|coreos') { 'linuxGuest' }
                    else { 'otherGuest' }
-            $disks = @($disksByVm[$v.Name])
-            $snaps = @($snapsByVm[$v.Name])
+            $disks = @(Get-Items $disksByVm $v.Name)
+            $snaps = @(Get-Items $snapsByVm $v.Name)
             $oldest = ''
-            if ($snaps.Count) { $oldest = ($snaps | Sort-Object Created | Select-Object -First 1).Created.ToString('yyyy-MM-dd') }
+            $first = $snaps | Where-Object { $_.Created } | Sort-Object Created | Select-Object -First 1
+            if ($first) { $oldest = $first.Created.ToString('yyyy-MM-dd') }
             [pscustomobject]@{
                 Cluster       = $v.VMHost.Parent.Name
                 VM            = $v.Name
@@ -175,7 +193,7 @@ try {
                 ResourcePool  = $v.ResourcePool.Name
                 Folder        = $v.Folder.Name
                 Datastores    = (@($cfg.DatastoreUrl.Name) -join ';')
-                Networks      = (@($netsByVm[$v.Name].NetworkName | Sort-Object -Unique) -join ';')
+                Networks      = (@(Get-Items $netsByVm $v.Name | ForEach-Object { $_.NetworkName }) | Sort-Object -Unique) -join ';'
                 Snapshots     = $snaps.Count
                 OldestSnap    = $oldest
             }
@@ -211,7 +229,7 @@ try {
             $r = @($lat["$uuid|datastore.totalReadLatency.average"]); $w = @($lat["$uuid|datastore.totalWriteLatency.average"])
             [pscustomobject]@{
                 Datastore     = $ds.Name
-                Clusters      = (@(Get-VMHost -Datastore $ds | ForEach-Object { $_.Parent.Name }) | Sort-Object -Unique) -join ', '
+                Clusters      = (@($ds.ExtensionData.Host | ForEach-Object { $clusterByHost[$_.Key.Value] } | Where-Object { $_ }) | Sort-Object -Unique) -join ', '
                 Type          = $ds.Type
                 Backing       = $backing
                 LocalDisk     = $local
@@ -313,10 +331,10 @@ try {
                 HARestart       = if ($das[$mo]) { $das[$mo] } else { 'cluster default' }
                 MemReservedGB   = [math]::Round($v.ExtensionData.ResourceConfig.MemoryAllocation.Reservation / 1024, 1)
                 BalloonedMB     = $v.ExtensionData.Summary.QuickStats.BalloonedMemory
-                Snapshots       = @($snapsByVm[$v.Name]).Count
+                Snapshots       = @(Get-Items $snapsByVm $v.Name).Count
                 WriteLatAvgMs   = if ($w.Count) { [math]::Round(($w | Measure-Object -Average).Average, 1) } else { '' }
                 WriteLatMaxMs   = if ($w.Count) { ($w | Measure-Object -Maximum).Maximum } else { '' }
-                Networks        = (@($netsByVm[$v.Name].NetworkName | Sort-Object -Unique) -join ';')
+                Networks        = (@(Get-Items $netsByVm $v.Name | ForEach-Object { $_.NetworkName }) | Sort-Object -Unique) -join ';'
             }
         }
         $script:k8sRows = @($script:k8sRows)

@@ -22,6 +22,33 @@ Output: `out\<date_time>\summary.md`, which is what to send back, plus CSVs (eac
 
 **What good looks like:** "Found 4 hosts and N VMs" followed by a cyan line per section, with no yellow warnings. Warnings are listed at the bottom of summary.md and the other sections still run.
 
+## Easiest: from Grafana (no vCenter / WinRM / array logins)
+
+```powershell
+cd C:\Scripts\vmware-exit
+.\Get-GrafanaFacts.ps1        # asks for a Grafana service account token (Viewer role is enough)
+```
+
+It uses Prometheus through the Grafana API (https://internal-grafana.cabi.org, data source PBFA97CFB590B2093). Output: `out\grafana_<date_time>\summary-grafana.md` plus `metric-names.txt`. It covers:
+- every VMware VM with cluster, vCPU, RAM and its OS (from the server-estate collector);
+- the Windows/Linux split;
+- 30-day p95 and peak headroom per cluster, with the largest host down;
+- free RAM on the Hyper-V hosts;
+- ME5 pools and Compellent disk folders (size, used, thin overcommit, 30-day growth);
+- 30-day SAN latency.
+Grafana can't see VM firmware, RDM disks, DRS rules, VLANs or licences. Those need `Get-VMwareExitFacts.ps1`.
+
+To make a token: Grafana → Administration → Users and access → Service accounts → Add (role Viewer) → Add service account token.
+
+## Hyper-V staging hosts (HQ-HV1-01/02)
+
+```powershell
+cd C:\Scripts\vmware-exit
+.\Get-HyperVStagingFacts.ps1          # WinRM to both hosts with your account (needs admin on them)
+```
+
+Output: `out\hyperv_<date_time>\summary-hyperv.md`. It covers spare RAM for staging, CSV space, which SAN arrays and LUNs each host sees (ME5 / Compellent, iSCSI / FC, MPIO), CSV access mode, switches and VLANs, and the VMs already there. Read-only.
+
 ## 30-day trends from Grafana (Explore → Prometheus)
 
 The script's latency numbers cover the last hour only. Use these for the trends the handover asks for. They depend on Prometheus retention being at least 30 days.
