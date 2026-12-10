@@ -1,0 +1,174 @@
+# Instance health - every scrape (60 s). Cheap DMV reads only.
+collector_name: mssql_instance
+metrics:
+  - metric_name: mssql_info
+    type: gauge
+    help: 'SQL Server version and edition (value always 1).'
+    key_labels: [version, product_version, product_level, edition, instance_name]
+    static_value: 1
+    query: |
+      SELECT
+        CASE LEFT(CAST(SERVERPROPERTY('ProductVersion') AS nvarchar(32)), CHARINDEX('.', CAST(SERVERPROPERTY('ProductVersion') AS nvarchar(32))) - 1)
+          WHEN '11' THEN '2012' WHEN '12' THEN '2014' WHEN '13' THEN '2016' WHEN '14' THEN '2017'
+          WHEN '15' THEN '2019' WHEN '16' THEN '2022' WHEN '17' THEN '2025' ELSE 'other' END AS version,
+        CAST(SERVERPROPERTY('ProductVersion') AS nvarchar(32))  AS product_version,
+        CAST(ISNULL(SERVERPROPERTY('ProductUpdateLevel'), SERVERPROPERTY('ProductLevel')) AS nvarchar(32)) AS product_level,
+        CAST(SERVERPROPERTY('Edition') AS nvarchar(128))        AS edition,
+        CAST(ISNULL(SERVERPROPERTY('InstanceName'), 'MSSQLSERVER') AS nvarchar(128)) AS instance_name
+
+  - metric_name: mssql_uptime_seconds
+    type: gauge
+    help: 'Seconds since the SQL Server service started.'
+    values: [uptime]
+    query: |
+      SELECT CAST(DATEDIFF(second, sqlserver_start_time, SYSDATETIME()) AS float) AS uptime FROM sys.dm_os_sys_info
+
+  - metric_name: mssql_host_memory_bytes
+    type: gauge
+    help: 'Physical memory of the server SQL Server runs on.'
+    values: [mem]
+    query: |
+      SELECT CAST(physical_memory_kb AS float) * 1024 AS mem FROM sys.dm_os_sys_info
+
+  - metric_name: mssql_cpu_count
+    type: gauge
+    help: 'Logical CPUs visible to SQL Server.'
+    values: [cpus]
+    query: |
+      SELECT CAST(cpu_count AS float) AS cpus FROM sys.dm_os_sys_info
+
+  # SQL Server's own view of CPU (scheduler monitor ring buffer, updated once a minute)
+  - metric_name: mssql_cpu_percent
+    type: gauge
+    help: 'CPU used by this SQL Server instance (sql) and by everything else on the server (other), percent.'
+    value_label: source
+    values: [sql, other]
+    query: |
+      SELECT TOP 1
+        CAST(rec.value('(./Record/SchedulerMonitorEvent/SystemHealth/ProcessUtilization)[1]', 'int') AS float) AS sql,
+        CAST(CASE WHEN 100 - rec.value('(./Record/SchedulerMonitorEvent/SystemHealth/SystemIdle)[1]', 'int')
+                          - rec.value('(./Record/SchedulerMonitorEvent/SystemHealth/ProcessUtilization)[1]', 'int') < 0 THEN 0
+                  ELSE 100 - rec.value('(./Record/SchedulerMonitorEvent/SystemHealth/SystemIdle)[1]', 'int')
+                           - rec.value('(./Record/SchedulerMonitorEvent/SystemHealth/ProcessUtilization)[1]', 'int') END AS float) AS other
+      FROM (SELECT [timestamp], CONVERT(xml, record) AS rec
+            FROM sys.dm_os_ring_buffers
+            WHERE ring_buffer_type = N'RING_BUFFER_SCHEDULER_MONITOR' AND record LIKE N'%<SystemHealth>%') x
+      ORDER BY [timestamp] DESC
+
+  # Performance counters that only go up (Prometheus works out the per-second rate)
+  - metric_name: mssql_perf_total
+    type: counter
+    help: 'Cumulative SQL Server performance counters (use rate()).'
+    key_labels: [counter]
+    values: [value]
+    query: |
+      SELECT c.metric AS counter, CAST(p.cntr_value AS float) AS value
+      FROM sys.dm_os_performance_counters p
+      JOIN (VALUES
+          ('SQL Statistics',     'Batch Requests/sec',        '',       'batch_requests'),
+          ('SQL Statistics',     'SQL Compilations/sec',      '',       'compilations'),
+          ('SQL Statistics',     'SQL Re-Compilations/sec',   '',       'recompilations'),
+          ('Locks',              'Lock Waits/sec',            '_Total', 'lock_waits'),
+          ('Locks',              'Lock Timeouts/sec',         '_Total', 'lock_timeouts'),
+          ('Locks',              'Number of Deadlocks/sec',   '_Total', 'deadlocks'),
+          ('Access Methods',     'Full Scans/sec',            '',       'full_scans'),
+          ('Access Methods',     'Page Splits/sec',           '',       'page_splits'),
+          ('Buffer Manager',     'Page reads/sec',            '',       'page_reads'),
+          ('Buffer Manager',     'Page writes/sec',           '',       'page_writes'),
+          ('Buffer Manager',     'Lazy writes/sec',           '',       'lazy_writes'),
+          ('Buffer Manager',     'Checkpoint pages/sec',      '',       'checkpoint_pages'),
+          ('General Statistics', 'Logins/sec',                '',       'logins'),
+          ('Databases',          'Transactions/sec',          '_Total', 'transactions'),
+          ('SQL Errors',         'Errors/sec',                '_Total', 'errors')
+        ) c(obj, cnt, inst, metric)
+        ON RTRIM(p.object_name) LIKE N'%:' + c.obj AND RTRIM(p.counter_name) = c.cnt
+       AND (c.inst = '' OR RTRIM(p.instance_name) = c.inst)
+
+  # Point-in-time performance counters
+  - metric_name: mssql_perf
+    type: gauge
+    help: 'Point-in-time SQL Server performance counters (connections, page life expectancy, memory).'
+    key_labels: [counter]
+    values: [value]
+    query: |
+      SELECT c.metric AS counter, CAST(p.cntr_value AS float) * c.mult AS value
+      FROM sys.dm_os_performance_counters p
+      JOIN (VALUES
+          ('General Statistics', 'User Connections',            'user_connections',          1),
+          ('General Statistics', 'Processes blocked',           'processes_blocked',         1),
+          ('Buffer Manager',     'Page life expectancy',        'page_life_expectancy',      1),
+          ('Memory Manager',     'Memory Grants Pending',       'memory_grants_pending',     1),
+          ('Memory Manager',     'Total Server Memory (KB)',    'total_server_memory_bytes', 1024),
+          ('Memory Manager',     'Target Server Memory (KB)',   'target_server_memory_bytes',1024)
+        ) c(obj, cnt, metric, mult)
+        ON RTRIM(p.object_name) LIKE N'%:' + c.obj AND RTRIM(p.counter_name) = c.cnt
+
+  # What is running right now (user sessions only)
+  - metric_name: mssql_requests
+    type: gauge
+    help: 'User requests running now: active, blocked (waiting on another session), long_running (over 5 minutes).'
+    value_label: state
+    values: [active, blocked, long_running]
+    query_ref: requests
+  - metric_name: mssql_longest_blocked_seconds
+    type: gauge
+    help: 'Longest time any request has been waiting on a blocking session, seconds (0 = no blocking).'
+    values: [longest_blocked]
+    query_ref: requests
+
+  # Wait statistics grouped into categories (benign/idle waits left out). Use rate() = seconds waited per second.
+  - metric_name: mssql_wait_seconds_total
+    type: counter
+    help: 'Time spent waiting since SQL Server started, by wait category (idle waits excluded).'
+    key_labels: [category]
+    values: [seconds]
+    query: |
+      SELECT category, CAST(SUM(wait_time_ms) AS float) / 1000.0 AS seconds
+      FROM (
+        SELECT CASE
+            WHEN wait_type IN (N'SOS_SCHEDULER_YIELD', N'THREADPOOL')                      THEN 'CPU'
+            WHEN wait_type LIKE N'LCK[_]M[_]%'                                          THEN 'Lock'
+            WHEN wait_type LIKE N'PAGEIOLATCH[_]%'                                      THEN 'Buffer IO'
+            WHEN wait_type LIKE N'PAGELATCH[_]%'                                        THEN 'Buffer latch'
+            WHEN wait_type LIKE N'LATCH[_]%'                                            THEN 'Latch'
+            WHEN wait_type IN (N'WRITELOG', N'LOGBUFFER', N'LOG_RATE_GOVERNOR')               THEN 'Log IO'
+            WHEN wait_type = N'ASYNC_NETWORK_IO'                                        THEN 'Network IO'
+            WHEN wait_type IN (N'RESOURCE_SEMAPHORE', N'RESOURCE_SEMAPHORE_QUERY_COMPILE', N'CMEMTHREAD') THEN 'Memory'
+            WHEN wait_type LIKE N'CX%'                                                  THEN 'Parallelism'
+            WHEN wait_type LIKE N'HADR[_]SYNC[_]COMMIT'                                 THEN 'AG sync commit'
+            WHEN wait_type IN (N'ASYNC_IO_COMPLETION', N'IO_COMPLETION', N'BACKUPIO', N'BACKUPBUFFER') THEN 'Other disk IO'
+            WHEN wait_type LIKE N'PREEMPTIVE[_]%'                                       THEN 'Preemptive (OS calls)'
+            ELSE 'Other' END AS category,
+          wait_time_ms
+        FROM sys.dm_os_wait_stats
+        WHERE wait_time_ms > 0
+          AND wait_type NOT LIKE N'SLEEP[_]%' AND wait_type NOT LIKE N'BROKER[_]%' AND wait_type NOT LIKE N'XE[_]%'
+          AND wait_type NOT LIKE N'QDS[_]%'   AND wait_type NOT LIKE N'PARALLEL[_]REDO[_]%' AND wait_type NOT LIKE N'WAIT[_]XTP[_]%'
+          AND wait_type NOT LIKE N'HADR[_]%[_]QUEUE' AND wait_type NOT LIKE N'FT[_]IFTS%'
+          AND wait_type NOT IN (N'CXCONSUMER', N'CHECKPOINT_QUEUE', N'CHKPT', N'CLR_AUTO_EVENT', N'CLR_MANUAL_EVENT', N'CLR_SEMAPHORE',
+              N'DBMIRROR_DBM_EVENT', N'DBMIRROR_EVENTS_QUEUE', N'DBMIRROR_WORKER_QUEUE', N'DBMIRRORING_CMD', N'DIRTY_PAGE_POLL',
+              N'DISPATCHER_QUEUE_SEMAPHORE', N'EXECSYNC', N'FSAGENT', N'HADR_CLUSAPI_CALL', N'HADR_FILESTREAM_IOMGR_IOCOMPLETION',
+              N'HADR_LOGCAPTURE_WAIT', N'HADR_NOTIFICATION_DEQUEUE', N'HADR_TIMER_TASK', N'HADR_WORK_QUEUE', N'KSOURCE_WAKEUP',
+              N'LAZYWRITER_SLEEP', N'LOGMGR_QUEUE', N'MEMORY_ALLOCATION_EXT', N'ONDEMAND_TASK_QUEUE', N'PREEMPTIVE_XE_GETTARGETSTATE',
+              N'PREEMPTIVE_OS_FLUSHFILEBUFFERS', N'PREEMPTIVE_SP_SERVER_DIAGNOSTICS', N'PREEMPTIVE_HADR_LEASE_MECHANISM',
+              N'PWAIT_ALL_COMPONENTS_INITIALIZED', N'PWAIT_DIRECTLOGCONSUMER_GETNEXT', N'PWAIT_EXTENSIBILITY_CLEANUP_TASK',
+              N'REDO_THREAD_PENDING_WORK', N'REQUEST_FOR_DEADLOCK_SEARCH', N'RESOURCE_QUEUE', N'SERVER_IDLE_CHECK',
+              N'SNI_HTTP_ACCEPT', N'SOS_WORK_DISPATCHER', N'SP_SERVER_DIAGNOSTICS_SLEEP', N'SQLTRACE_BUFFER_FLUSH',
+              N'SQLTRACE_INCREMENTAL_FLUSH_SLEEP', N'SQLTRACE_WAIT_ENTRIES', N'VDI_CLIENT_OTHER', N'WAIT_FOR_RESULTS',
+              N'WAITFOR', N'WAITFOR_TASKSHUTDOWN', N'STARTUP_DEPENDENCY_MANAGER', N'UCS_SESSION_REGISTRATION')
+      ) w
+      GROUP BY category
+
+queries:
+  - query_name: requests
+    query: |
+      SELECT
+        CAST(COUNT(*) AS float) AS active,
+        CAST(ISNULL(SUM(CASE WHEN r.blocking_session_id > 0 THEN 1 ELSE 0 END), 0) AS float) AS blocked,
+        CAST(ISNULL(SUM(CASE WHEN DATEDIFF(second, r.start_time, GETDATE()) > 300 THEN 1 ELSE 0 END), 0) AS float) AS long_running,
+        CAST(ISNULL(MAX(CASE WHEN r.blocking_session_id > 0 THEN r.wait_time END), 0) AS float) / 1000.0 AS longest_blocked
+      FROM sys.dm_exec_requests r
+      JOIN sys.dm_exec_sessions s ON s.session_id = r.session_id
+      WHERE s.is_user_process = 1 AND r.session_id <> @@SPID
+        AND r.command NOT IN (N'WAITFOR', N'BROKER_RECEIVE_WAITFOR')
+        AND ISNULL(r.wait_type, N'') NOT LIKE N'BROKER[_]%'

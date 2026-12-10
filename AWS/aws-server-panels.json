@@ -1,0 +1,473 @@
+[
+ {
+  "id": 1301,
+  "type": "row",
+  "title": "AWS servers (EC2)",
+  "collapsed": false,
+  "gridPos": {
+   "x": 0,
+   "y": 0,
+   "w": 24,
+   "h": 1
+  },
+  "panels": []
+ },
+ {
+  "id": 1302,
+  "type": "stat",
+  "title": "AWS servers",
+  "description": "EC2 instances in the monitored AWS account and regions.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 0,
+   "y": 1,
+   "w": 4,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "count(aws_ec2_instance_info{job=\"aws\"}) or vector(0)",
+    "instant": true
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "none",
+    "decimals": 0,
+    "noValue": "-",
+    "mappings": [],
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "blue",
+       "value": null
+      }
+     ]
+    }
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "none",
+   "textMode": "value",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 1303,
+  "type": "stat",
+  "title": "Running now",
+  "description": "EC2 instances running right now (GPU servers cost about $1/hour while running).",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 4,
+   "y": 1,
+   "w": 4,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "sum(aws_ec2_instance_running{job=\"aws\"}) or vector(0)",
+    "instant": true
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "none",
+    "decimals": 0,
+    "noValue": "-",
+    "mappings": [],
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "blue",
+       "value": null
+      }
+     ]
+    }
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "none",
+   "textMode": "value",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 1304,
+  "type": "stat",
+  "title": "Running over 24h",
+  "description": "Instances running for more than a day - check they are meant to be.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 8,
+   "y": 1,
+   "w": 4,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "count((time() - aws_ec2_running_since_timestamp{job=\"aws\"}) > 86400) or vector(0)",
+    "instant": true
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "none",
+    "decimals": 0,
+    "noValue": "-",
+    "mappings": [],
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "green",
+       "value": null
+      },
+      {
+       "color": "orange",
+       "value": 1
+      }
+     ]
+    }
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "none",
+   "textMode": "value",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 1305,
+  "type": "stat",
+  "title": "Disks not backed up",
+  "description": "EBS disks without a Backup tag, so no snapshot policy covers them.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 12,
+   "y": 1,
+   "w": 4,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "count(max by (region, volume_id) (aws_ebs_volume_info{job=\"aws\",backup_tag=\"\"})) or vector(0)",
+    "instant": true
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "none",
+    "decimals": 0,
+    "noValue": "-",
+    "mappings": [],
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "green",
+       "value": null
+      },
+      {
+       "color": "orange",
+       "value": 1
+      }
+     ]
+    }
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "none",
+   "textMode": "value",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 1306,
+  "type": "table",
+  "title": "AWS servers",
+  "description": "EC2 servers with state, size, address, owner and cost code. Stopped is normal for servers started on demand (e.g. Juno-Compendium).",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 0,
+   "y": 5,
+   "w": 24,
+   "h": 7
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "aws_ec2_instance_info{job=\"aws\"}",
+    "instant": true,
+    "format": "table"
+   },
+   {
+    "refId": "B",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max by (instance_id) (aws_ec2_cpu_percent{job=\"aws\"})",
+    "instant": true,
+    "format": "table"
+   },
+   {
+    "refId": "C",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max by (instance_id) (aws_ec2_running_since_timestamp{job=\"aws\"}) * 1000",
+    "instant": true,
+    "format": "table"
+   }
+  ],
+  "transformations": [
+   {
+    "id": "merge",
+    "options": {}
+   },
+   {
+    "id": "filterFieldsByName",
+    "options": {
+     "include": {
+      "names": [
+       "name",
+       "state",
+       "type",
+       "platform",
+       "region",
+       "az",
+       "public_ip",
+       "private_ip",
+       "owner",
+       "cost_code",
+       "Value #B",
+       "Value #C",
+       "instance_id"
+      ]
+     }
+    }
+   },
+   {
+    "id": "organize",
+    "options": {
+     "renameByName": {
+      "name": "Server",
+      "state": "State",
+      "type": "Type",
+      "platform": "OS",
+      "region": "Region",
+      "az": "Zone",
+      "public_ip": "Public IP",
+      "private_ip": "Private IP",
+      "owner": "Owner",
+      "cost_code": "Cost code",
+      "Value #B": "CPU",
+      "Value #C": "Running since",
+      "instance_id": "Instance"
+     },
+     "indexByName": {
+      "name": 0,
+      "state": 1,
+      "type": 2,
+      "platform": 3,
+      "region": 4,
+      "az": 5,
+      "public_ip": 6,
+      "private_ip": 7,
+      "owner": 8,
+      "cost_code": 9,
+      "Value #B": 10,
+      "Value #C": 11,
+      "instance_id": 12
+     }
+    }
+   }
+  ],
+  "options": {
+   "showHeader": true,
+   "cellHeight": "sm",
+   "sortBy": [
+    {
+     "displayName": "Server",
+     "desc": false
+    }
+   ],
+   "footer": {
+    "show": false
+   }
+  },
+  "fieldConfig": {
+   "defaults": {
+    "custom": {
+     "align": "left",
+     "filterable": true
+    },
+    "noValue": "Nothing to show"
+   },
+   "overrides": [
+    {
+     "matcher": {
+      "id": "byName",
+      "options": "State"
+     },
+     "properties": [
+      {
+       "id": "custom.cellOptions",
+       "value": {
+        "type": "color-text"
+       }
+      },
+      {
+       "id": "mappings",
+       "value": [
+        {
+         "type": "value",
+         "options": {
+          "running": {
+           "color": "green"
+          },
+          "stopped": {
+           "color": "text"
+          },
+          "stopping": {
+           "color": "orange"
+          },
+          "pending": {
+           "color": "orange"
+          },
+          "terminated": {
+           "color": "red"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "matcher": {
+      "id": "byName",
+      "options": "CPU"
+     },
+     "properties": [
+      {
+       "id": "unit",
+       "value": "percent"
+      },
+      {
+       "id": "decimals",
+       "value": 0
+      }
+     ]
+    },
+    {
+     "matcher": {
+      "id": "byName",
+      "options": "Running since"
+     },
+     "properties": [
+      {
+       "id": "unit",
+       "value": "dateTimeFromNow"
+      },
+      {
+       "id": "noValue",
+       "value": "-"
+      }
+     ]
+    }
+   ]
+  }
+ }
+]

@@ -1,0 +1,34 @@
+# One Linux host per line (Ubuntu, RHEL, Rocky, Debian). Lines starting with # are ignored.
+# Each host needs the svc_inventory account + UK-PS1's key (see the steps from 17 Nov). Hosts not set up yet
+# just show as unreachable in lifecycle-inventory.unreachable.csv - nothing breaks.
+# From WhatsUp Gold, 17 Nov 2026.
+
+# On-prem Kubernetes
+kubernetes-master-01
+kubernetes-master-02
+kubernetes-master-03
+kubernetes-node-02
+kubernetes-node-04
+kubernetes-node-07
+kubernetes-node-08
+kubernetes-node-10
+kubernetes-node-11
+
+# Staging / dev (MarkLogic, CKAN)
+STAGINGML7
+STAGINGML8
+STAGINGML9
+ckan-dev.cabi.org
+
+# Other
+DesignStudio.cabi.org
+tenable-htenfd63.cabi.org
+
+# iOmart (need SSH from UK-PS1 through the iOmart link - check the firewall first)
+# 172.20.0.15
+# 172.20.0.16
+# 172.20.0.17
+# IO-CKAN1
+
+# Unknown Linux box in WUG - find out what it is first
+# 10.10.4.147

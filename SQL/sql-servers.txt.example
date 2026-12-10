@@ -1,0 +1,11 @@
+# SQL Server instances to monitor (DBA POC). Copy to ~/scripts/sql/sql-servers.txt and edit.
+# One instance per line:   name   address   env   [windows host]
+#   name     short unique name, lower case: shown in Grafana and alert emails (server="...")
+#   address  host, host:port, or host\INSTANCE for a named instance (SQL Browser, UDP 1434, must be reachable)
+#   env      prod / staging / dev / test
+#   host     Windows server name as in the Windows dashboard (only needed when it differs from name)
+# Lines starting with # are ignored.
+#
+#sql01          sql01.cabi.local                 prod
+#sql02-report   sql02.cabi.local\REPORTING       prod      sql02
+#sqldev01       sqldev01.cabi.local:1433         dev

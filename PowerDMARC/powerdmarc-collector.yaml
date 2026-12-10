@@ -1,0 +1,68 @@
+# PowerDMARC collector - DMARC aggregate reports, sending sources, policy and audit log (read-only) -> Pushgateway job="powerdmarc"
+# for the SOC hub Email tab. Runs hourly (DMARC reports arrive daily).
+# Credentials: Secret monitoring/powerdmarc-collector-creds (powerdmarc.env)   Script: ConfigMap monitoring/powerdmarc-collector-script
+# Both created by install-powerdmarc-collector.sh. Run now: kubectl -n monitoring create job --from=cronjob/powerdmarc-collector powerdmarc-now
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: powerdmarc-collector
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: cabi-collector
+    cabi/collector: powerdmarc
+spec:
+  schedule: '37 * * * *'
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 900
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: cabi-collector
+            cabi/collector: powerdmarc
+        spec:
+          serviceAccountName: cabi-collector
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          containers:
+          - name: collector
+            image: python:3.12-alpine
+            command: ["python3", "/scripts/powerdmarc-metrics.py"]
+            env:
+            - name: CRED_DIR
+              value: /etc/cabi
+            - name: PUSHGATEWAY_URL
+              value: http://pushgateway.monitoring.svc:9091
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              runAsNonRoot: true
+              runAsUser: 65534
+              runAsGroup: 65534
+            volumeMounts:
+            - name: creds
+              mountPath: /etc/cabi
+              readOnly: true
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+          volumes:
+          - name: creds
+            secret:
+              secretName: powerdmarc-collector-creds
+              defaultMode: 0444
+          - name: scripts
+            configMap:
+              name: powerdmarc-collector-script

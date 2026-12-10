@@ -1,0 +1,70 @@
+# node-reboot-check: tells Prometheus which Kubernetes nodes need a reboot.
+# Ubuntu writes /run/reboot-required (and lists the packages in /run/reboot-required.pkgs) after updates such as a new kernel.
+# One small pod per node (masters included) reads that file every 15 minutes - read-only, it changes nothing on the node -
+# and pushes the result to the Pushgateway (job="node-reboot", one group per node):
+#   node_reboot_required{node}              1 = reboot needed, 0 = not needed
+#   node_reboot_required_since_seconds{node} when the flag file was written (unix time)
+#   node_reboot_required_packages{node}     how many packages are waiting for the reboot
+# Install:  kubectl apply -f node-reboot-check.yaml
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: node-reboot-check
+  namespace: monitoring
+  labels: {app: node-reboot-check}
+spec:
+  selector:
+    matchLabels: {app: node-reboot-check}
+  template:
+    metadata:
+      labels: {app: node-reboot-check}
+    spec:
+      tolerations:
+        - operator: Exists            # run on every node, control plane included
+      priorityClassName: ""
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+      containers:
+        - name: check
+          image: busybox:1.36
+          env:
+            - name: NODE
+              valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
+            - name: PUSHGATEWAY_URL
+              value: http://pushgateway.monitoring.svc:9091
+            - name: INTERVAL
+              value: "900"
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                f=/host/run/reboot-required
+                if [ -e "$f" ]; then
+                  req=1; since=$(stat -c %Y "$f" 2>/dev/null || echo 0)
+                  pk=$(grep -c . /host/run/reboot-required.pkgs 2>/dev/null || echo 0)
+                else
+                  req=0; since=0; pk=0
+                fi
+                printf 'node_reboot_required %s\nnode_reboot_required_since_seconds %s\nnode_reboot_required_packages %s\nnode_reboot_check_last_run_seconds %s\n' \
+                  "$req" "$since" "$pk" "$(date +%s)" > /tmp/m
+                if wget -q -O /dev/null --post-file=/tmp/m "$PUSHGATEWAY_URL/metrics/job/node-reboot/node/$NODE"; then
+                  echo "$(date -u +%FT%T) $NODE reboot_required=$req packages=$pk"
+                else
+                  echo "$(date -u +%FT%T) $NODE push to $PUSHGATEWAY_URL failed" >&2
+                fi
+                sleep "$INTERVAL"
+              done
+          resources:
+            requests: {cpu: 1m, memory: 8Mi}
+            limits: {cpu: 50m, memory: 32Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: run, mountPath: /host/run, readOnly: true}
+      volumes:
+        - name: run
+          hostPath: {path: /run, type: Directory}

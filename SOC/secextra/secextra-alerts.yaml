@@ -1,0 +1,51 @@
+# Alerts on the security-extras collector (job="secextra"). Names start "Ms" / team=security so the NOC/SOC put them under Security.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-secextra-alerts
+  namespace: monitoring
+  labels: {release: prom-stack}
+spec:
+  groups:
+  - name: cabi.secextra
+    rules:
+    - alert: MsEntraPrivilegedRoleChanged
+      expr: secextra_role_change{job="secextra",privileged="yes"} > time() - 3900
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "Entra ID: {{ $labels.activity }} - {{ $labels.role }} for {{ $labels.target }} (by {{ $labels.by }})"
+        description: "A privileged directory role changed in the last hour. If this was not a planned change, check it in Entra ID > Audit logs and remove the role."
+    - alert: MsEntraGlobalAdminsHigh
+      expr: max(secextra_role_members{job="secextra",role="Global Administrator"}) > 5
+      for: 1h
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "{{ $value }} accounts hold Global Administrator (Microsoft recommends 2-4)"
+        description: "Move day-to-day admins to least-privileged roles; keep 2 break-glass accounts."
+    - alert: MsEntraAdminWithoutMfa
+      expr: max(secextra_admins_without_mfa{job="secextra"}) > 0
+      for: 2h
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "{{ $value }} admin account(s) have no MFA method registered"
+        description: "Admins without MFA are the highest-risk accounts in the tenant. The list is on the SOC dashboard (Identity and change control)."
+    - alert: MsEntraAppCredentialExpiring
+      expr: (secextra_app_latest_credential_expiry_timestamp{job="secextra"} - time()) / 86400 < 14 and (secextra_app_latest_credential_expiry_timestamp{job="secextra"} - time()) > 0
+      for: 1h
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "Entra app {{ $labels.app }}: its newest {{ $labels.type }} expires in {{ $value | printf \"%.0f\" }} days (no later one exists)"
+        description: "Whatever uses this app stops authenticating when it expires. Add a new secret/certificate in Entra ID > App registrations and update where it is used."
+    - alert: FortiGateConfigChanged
+      expr: max by (device) (secextra_fortigate_config_changes{job="secextra",period="24h"}) > 0
+      labels: {severity: info, team: security}
+      annotations:
+        summary: "{{ $labels.device }}: {{ $value }} configuration change(s) in the last 24 hours"
+        description: "Who changed what is listed on the SOC dashboard (FortiGate configuration changes). Check they match a change request."
+    - alert: SecurityExtrasCollectorDown
+      expr: (time() - max(secextra_collector_last_run_timestamp{job="secextra"})) > 10800 or max(secextra_up{job="secextra"}) == 0
+      for: 30m
+      labels: {severity: warning}
+      annotations:
+        summary: "The security-extras collector (role changes, MFA, app secrets, FortiGate changes) has not reported for 3 hours"
+        description: "kubectl -n monitoring logs job/<latest secextra-collector job>. A section with secextra_section_ok=0 is missing its Graph permission."

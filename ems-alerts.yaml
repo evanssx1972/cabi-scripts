@@ -1,0 +1,38 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-ems-alerts
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+    - name: cabi-ems
+      rules:
+        - alert: EmsMalwareDetected
+          expr: max by (hostname, threat, action) (ems_detection_timestamp) > time() - 7200
+          labels: {severity: warning, team: security}
+          annotations:
+            summary: "FortiClient detection on {{ $labels.hostname }}: {{ $labels.threat }} ({{ $labels.action }})"
+            description: "Detected by FortiClient EMS in the last 2 hours. Details: /d/cabi-forticlient (Virus / malware detections) or EMS > Endpoints > {{ $labels.hostname }} > Events."
+        - alert: EmsProtectionOff
+          expr: (sum(ems_problem_endpoints{problem=~"AV off|Real-time protection off"}) or vector(0)) > 0
+          for: 2h
+          labels: {severity: warning, team: security}
+          annotations:
+            summary: "{{ $value }} endpoints seen this week have FortiClient AV or real-time protection switched off"
+            description: "See /d/cabi-forticlient - Protection problems. Check the endpoint profile in EMS."
+        - alert: EmsAvSignaturesOutOfDate
+          expr: max(ems_problem_endpoints{problem="AV signatures out of date"}) / max(ems_endpoints_managed - ems_endpoints_offline_7d) > 0.2
+          for: 12h
+          labels: {severity: info, team: security}
+          annotations:
+            summary: "Over 20% of active endpoints have out-of-date AV signatures"
+            description: "Dashboard only for now (info) - raise to warning once the backlog is cleared. /d/cabi-forticlient"
+        - alert: EmsCollectorDown
+          expr: time() - max(ems_collector_last_run_timestamp) > 2700 or max(ems_up) == 0
+          for: 15m
+          labels: {severity: warning, team: security}
+          annotations:
+            summary: "Grafana is not getting data from FortiClient EMS (HQ-EMS001)"
+            description: "kubectl -n monitoring logs job/<latest ems-collector job>. Check the CABI_UK\\svc-grafana password (shared with Veeam) and the K8s -> DMZ HTTPS rule."

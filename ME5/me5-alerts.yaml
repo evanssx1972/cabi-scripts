@@ -1,0 +1,72 @@
+# Alerts for the PowerVault ME5 collector (job="me5"). Goes to the infrastructure email list.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-me5-alerts
+  namespace: monitoring
+  labels: {release: prom-stack}
+spec:
+  groups:
+  - name: cabi.me5
+    rules:
+    - record: cabi:me5_pool_used:percent
+      expr: 100 * (1 - me5_pool_available_bytes{job="me5"} / me5_pool_size_bytes{job="me5"} > 0)
+    - alert: ME5PoolFillingUp
+      expr: cabi:me5_pool_used:percent > 85
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "ME5 {{ $labels.array }} pool {{ $labels.pool }} is {{ $value | printf \"%.0f\" }}% full"
+        description: "Check snapshot space and old snapshots (Dashboard: VMware > Storage - PowerVault ME5). When a pool fills, writes to its volumes stop."
+    - alert: ME5PoolNearlyFull
+      expr: cabi:me5_pool_used:percent > 95
+      for: 5m
+      labels: {severity: critical}
+      annotations:
+        summary: "ME5 {{ $labels.array }} pool {{ $labels.pool }} is {{ $value | printf \"%.0f\" }}% full - volumes will stop accepting writes"
+        description: "Delete old snapshots or free space now. PowerVault Manager > Provisioning > Volumes / Snapshots."
+    - alert: ME5PoolFullWithin24h
+      expr: predict_linear(me5_pool_available_bytes{job="me5"}[6h], 24 * 3600) < 0 and cabi:me5_pool_used:percent > 70
+      for: 30m
+      labels: {severity: critical}
+      annotations:
+        summary: "ME5 {{ $labels.array }} pool {{ $labels.pool }} will be full within 24 hours at the current rate"
+        description: "Usage has been growing over the last 6 hours (snapshots or a large copy). Act before it fills."
+    - alert: ME5SnapshotSpaceHigh
+      expr: 100 * me5_snapshot_space_used_bytes{job="me5"} / (me5_snapshot_space_limit_bytes{job="me5"} > 0) > 90
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "ME5 {{ $labels.array }} pool {{ $labels.pool }} snapshot space is {{ $value | printf \"%.0f\" }}% of its limit"
+        description: "The array will start deleting snapshots by retention priority, or snapshots will fail. Review snapshot schedules/retention."
+    - alert: ME5HealthNotOK
+      expr: |
+        max by (array, pool, controller, disk_group, volume) (
+          (me5_system_health{job="me5"} or me5_controller_health{job="me5"} or me5_disk_group_health{job="me5"}
+           or me5_pool_health{job="me5"} or me5_volume_health{job="me5"}) > 0 < 4)
+      for: 10m
+      labels: {severity: warning}
+      annotations:
+        summary: "ME5 {{ $labels.array }} reports a degraded or failed component {{ $labels.controller }}{{ $labels.disk_group }}{{ $labels.pool }}{{ $labels.volume }}"
+        description: "Health 1 = degraded, 2 = fault, 3 = unknown. Check PowerVault Manager > System / Alerts."
+    - alert: ME5SlowResponse
+      expr: max by (array, port) (me5_port_response_seconds{job="me5"}) > 0.02
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "ME5 {{ $labels.array }} port {{ $labels.port }} average response time is {{ $value | humanizeDuration }}"
+        description: "Sustained >20 ms at the iSCSI host port - VMs on this storage will be slow. Check the busiest volumes and controller write cache on the VMware dashboard."
+    - alert: ME5ControllerBusy
+      expr: me5_controller_cpu_percent{job="me5"} > 90
+      for: 30m
+      labels: {severity: warning}
+      annotations:
+        summary: "ME5 {{ $labels.array }} controller {{ $labels.controller }} CPU at {{ $value }}% for 30 minutes"
+        description: "Check for a heavy job (backup, Storage vMotion, snapshot rollback) on the busiest volumes."
+    - alert: ME5CollectorDown
+      expr: time() - max by (array) (me5_collector_last_run_timestamp{job="me5"}) > 1200 or max by (array) (me5_up{job="me5"}) == 0
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "Grafana is not getting data from ME5 {{ $labels.array }}"
+        description: "kubectl -n monitoring logs job/<latest me5-collector job>. Login failures: check the Monitor user in ~/.config/cabi/me5.env."

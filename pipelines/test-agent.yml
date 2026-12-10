@@ -1,0 +1,41 @@
+# Test pipeline for the HQ-AUTO1 agent. Run it manually after step 5.
+# Read-only: proves the agent picks up work, runs as the gMSA, finds the tools and can reach AD.
+
+trigger: none          # manual runs only
+pr: none
+
+pool:
+  name: HQ-OnPrem      # self-hosted pool containing HQ-AUTO1
+
+steps:
+  - checkout: self
+    clean: true
+
+  - powershell: |
+      Write-Host "Agent machine : $env:COMPUTERNAME"
+      Write-Host "Running as    : $(whoami)"
+      Write-Host "PowerShell    : $($PSVersionTable.PSVersion)"
+      Write-Host "Repo checked out to: $(Get-Location)"
+    displayName: 'Who and where am I'
+
+  - powershell: |
+      $ErrorActionPreference = 'Continue'
+      $tools = 'git','az','kubectl','kubelogin','helm','pwsh','repadmin','dcdiag'
+      $missing = @()
+      foreach ($t in $tools) {
+        $c = Get-Command $t -ErrorAction SilentlyContinue
+        if ($c) { Write-Host ("  OK       {0,-10} {1}" -f $t, $c.Source) }
+        else    { Write-Host ("  MISSING  {0}" -f $t); $missing += $t }
+      }
+      if ($missing) { Write-Host "##vso[task.logissue type=warning]Missing tools: $($missing -join ', ') - restart the agent service after installing tools so it sees the new PATH." }
+    displayName: 'Tools on PATH'
+
+  - powershell: |
+      Import-Module ActiveDirectory -ErrorAction Stop
+      $d = Get-ADDomain
+      Write-Host "Domain: $($d.DNSRoot)  PDC: $($d.PDCEmulator)"
+      Get-ADDomainController -Filter * | ForEach-Object {
+        $winrm = Test-NetConnection -ComputerName $_.HostName -Port 5985 -InformationLevel Quiet -WarningAction SilentlyContinue
+        Write-Host ("  {0,-30} site={1,-20} WinRM={2}" -f $_.HostName, $_.Site, $winrm)
+      }
+    displayName: 'Read Active Directory'

@@ -1,0 +1,25 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-workplan-alerts
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+    - name: cabi.workplan
+      rules:
+        - alert: WorkPlanExportStale
+          expr: time() - max(workplan_export_timestamp) > 30 * 3600
+          for: 1h
+          labels: {severity: warning}
+          annotations:
+            summary: "The work plan CSVs have not been refreshed for {{ $value | humanizeDuration }}"
+            description: "The Azure Automation runbook (7pm Planner refresh) normally uploads tasks.csv and capacity.csv daily. Check its last job in the Automation account."
+        - alert: WorkPlanCollectorDown
+          expr: time() - max(workplan_collector_last_run_timestamp) > 3 * 3600 or max(workplan_up) == 0
+          for: 1h
+          labels: {severity: warning}
+          annotations:
+            summary: "Grafana is not getting work plan data"
+            description: "kubectl -n monitoring logs job/<latest workplan-collector job>. Common cause: the read-only SAS URLs in workplan.env have expired."

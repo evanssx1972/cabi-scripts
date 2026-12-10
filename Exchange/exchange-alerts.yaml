@@ -1,0 +1,97 @@
+# Exchange (HQ-EX001, HQ-EX1) - from cabi-exchange-textfile.ps1 and windows_exporter's exchange collector. kubectl apply -f exchange-alerts.yaml
+# Stopped Exchange services are covered by the existing "critical service stopped" Windows alert (the services were added to its list).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-exchange
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+  - name: cabi.exchange
+    rules:
+    - alert: ExchangeDatabaseDismounted
+      expr: max by (server, database) (cabi_exchange_db_mounted) == 0
+      for: 5m
+      labels: {severity: critical, team: infrastructure}
+      annotations:
+        summary: "Exchange database {{ $labels.database }} is DISMOUNTED on {{ $labels.server }}"
+        description: "Users on this database have no mail. Check the log drive is not full, then mount it (EAC > servers > databases, or Mount-Database {{ $labels.database }})."
+    - alert: ExchangeDatabaseCopyUnhealthy
+      expr: max by (server, database) (cabi_exchange_db_copy_healthy) == 0
+      for: 20m
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "Exchange database copy {{ $labels.database }} on {{ $labels.server }} is not healthy"
+        description: "Get-MailboxDatabaseCopyStatus -Server {{ $labels.server }} - a failed or suspended copy means no failover for that database."
+    - alert: ExchangeCopyQueueHigh
+      expr: max by (server, database) (cabi_exchange_db_copy_queue) > 50 or max by (server, database) (cabi_exchange_db_replay_queue) > 500
+      for: 30m
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "Exchange DAG replication behind for {{ $labels.database }} on {{ $labels.server }}"
+        description: "Copy or replay queue has stayed high for 30 minutes - check the replication network and disk speed."
+    - alert: ExchangeMailQueueHigh
+      expr: sum by (server) (cabi_exchange_queue_messages{type!~"(?i)shadow.*"}) > 100
+      for: 20m
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "{{ $value }} messages queued on {{ $labels.server }}"
+        description: "Mail is not leaving. NOC > Exchange > 'Queues with mail in them' shows which queue and its last error."
+    - alert: ExchangePoisonOrUnreachable
+      expr: sum by (server, queue) (cabi_exchange_queue_messages{queue=~"(?i).*(poison|unreachable)$"}) > 0
+      for: 30m
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "{{ $value }} undeliverable message(s) in {{ $labels.queue }}"
+        description: "Exchange cannot route these messages (no connector / bad address) or they crash transport (poison). Review in Queue Viewer."
+    - alert: ExchangeCertificateExpiring
+      expr: (min by (server, subject, services) (cabi_exchange_cert_expiry_timestamp{services!~"None|"}) - time()) / 86400 < 30
+      for: 1h
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "Exchange certificate {{ $labels.subject }} on {{ $labels.server }} expires in {{ $value | printf \"%.0f\" }} days"
+        description: "Used for {{ $labels.services }}. Renew it and assign it to the same services on every Exchange server before it expires."
+    - alert: ExchangeHealthSetUnhealthy
+      expr: max by (server, healthset) (cabi_exchange_health) == 0
+      for: 45m
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "Exchange health set {{ $labels.healthset }} unhealthy on {{ $labels.server }}"
+        description: "Managed Availability could not fix it itself. Get-ServerHealth -Identity {{ $labels.server }} -HealthSet {{ $labels.healthset }} | ? AlertValue -ne Healthy"
+    - alert: ExchangeLeftInMaintenanceMode
+      expr: max by (server) (cabi_exchange_component_active{component="ServerWideOffline"}) == 0
+      for: 3h
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "{{ $labels.server }} has been in Exchange maintenance mode for over 3 hours"
+        description: "Forgotten after patching? Set-ServerComponentState {{ $labels.server }} -Component ServerWideOffline -State Active -Requester Maintenance"
+    - alert: ExchangeOutlookLatencyHigh
+      expr: max by (instance) (windows_exchange_rpc_avg_latency_sec{instance=~"(?i)hq-ex001|hq-ex1"}) > 0.1
+      for: 15m
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "Outlook responses on {{ $labels.instance }} are slow ({{ $value | humanizeDuration }} average)"
+        description: "Over 100 ms for 15 minutes - users will see Outlook freezing. Check CPU, disk latency and AD (NOC > Exchange)."
+    - alert: ExchangeBackupMissing
+      expr: (time() - max by (server, database) (cabi_exchange_db_last_full_backup_timestamp)) > 3 * 86400 and max by (server, database) (cabi_exchange_db_last_full_backup_timestamp) > 0
+      for: 1h
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "No Exchange-aware full backup of {{ $labels.database }} for {{ $value | humanizeDuration }}"
+        description: "Check the Veeam job for {{ $labels.server }} (application-aware processing on). Without backups the transaction logs are never truncated."
+    - alert: ExchangeOutOfSupport
+      expr: min by (server, product) (cabi_exchange_supported) == 0
+      for: 1d
+      labels: {severity: info, team: infrastructure}
+      annotations:
+        summary: "{{ $labels.server }} runs Exchange {{ $labels.product }}, which is out of Microsoft support"
+        description: "Exchange 2016/2019 stopped getting security updates on 14 Oct 2025. Plan the in-place upgrade to Exchange Server Subscription Edition."
+    - alert: ExchangeMonitoringStale
+      expr: time() - max by (instance) (cabi_exchange_last_run_timestamp) > 3600 or max by (instance) (cabi_exchange_up) == 0
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "Exchange check script not reporting from {{ $labels.instance }}"
+        description: "Scheduled task 'CABI Exchange textfile' on {{ $labels.instance }} - run it by hand with -Print to see the error."

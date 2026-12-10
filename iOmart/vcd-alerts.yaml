@@ -1,0 +1,66 @@
+# iOmart VMware Cloud Director alerts (job="vcd"). Names start VMwareVcd so the NOC puts them under "Storage & VMware".
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-vcd-alerts
+  namespace: monitoring
+  labels: {release: prom-stack}
+spec:
+  groups:
+  - name: cabi.vcd
+    rules:
+    - alert: VMwareVcdCollectorDown
+      expr: max(vcd_up{job="vcd"}) == 0 or (time() - max(vcd_collector_last_run_timestamp{job="vcd"})) > 1200
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "iOmart VCD collector has not read Cloud Director for 20+ minutes"
+        description: "Check: kubectl -n monitoring logs job/$(kubectl -n monitoring get jobs -l app.kubernetes.io/name=vcd-collector -o name | tail -1 | cut -d/ -f2). An expired API token gives HTTP 401 - replace it with ./install-vcd-collector.sh --token"
+    - alert: VMwareVcdVmPoweredOff
+      expr: vcd_vm_powered_on{job="vcd"} == 0 and max_over_time(vcd_vm_powered_on{job="vcd"}[6h] offset 15m) == 1
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "iOmart VM {{ $labels.vm }} (vApp {{ $labels.vapp }}) has been powered off"
+        description: "It was running earlier. If this was planned, ignore - the alert clears itself after 6 hours."
+    - alert: VMwareVcdStorageQuotaHigh
+      expr: 100 * vcd_storage_policy_used_mb{job="vcd"} / (vcd_storage_policy_limit_mb{job="vcd"} > 0) > 85
+      for: 30m
+      labels: {severity: warning}
+      annotations:
+        summary: "iOmart storage policy {{ $labels.policy }} ({{ $labels.vdc }}) is {{ $value | printf \"%.0f\" }}% used"
+        description: "Above 85% of the allocation. Tidy up disks/snapshots or ask iOmart for more (cost)."
+    - alert: VMwareVcdMemoryQuotaHigh
+      expr: 100 * vcd_vdc_memory_used_mb{job="vcd"} / (vcd_vdc_memory_limit_mb{job="vcd"} > 0) > 90
+      for: 30m
+      labels: {severity: warning}
+      annotations:
+        summary: "iOmart VDC {{ $labels.vdc }} is using {{ $value | printf \"%.0f\" }}% of its memory allocation"
+        description: "New VMs or powering on stopped ones may fail."
+    - alert: VMwareVcdCpuQuotaHigh
+      expr: 100 * vcd_vdc_cpu_used_mhz{job="vcd"} / (vcd_vdc_cpu_limit_mhz{job="vcd"} > 0) > 90
+      for: 1h
+      labels: {severity: warning}
+      annotations:
+        summary: "iOmart VDC {{ $labels.vdc }} is using {{ $value | printf \"%.0f\" }}% of its CPU allocation"
+    - alert: VMwareVcdEdgeGatewayDown
+      expr: vcd_edge_up{job="vcd"} == 0
+      for: 10m
+      labels: {severity: critical}
+      annotations:
+        summary: "iOmart edge gateway {{ $labels.edge }} is not healthy"
+        description: "Status from VCD is not READY - everything behind this edge (internet, VPNs) may be affected. Raise with iOmart."
+    - alert: VMwareVcdIpsecTunnelDown
+      expr: vcd_ipsec_tunnel_up{job="vcd"} == 0 and on (edge, tunnel) vcd_ipsec_enabled{job="vcd"} == 1
+      for: 10m
+      labels: {severity: critical}
+      annotations:
+        summary: "iOmart IPsec tunnel {{ $labels.tunnel }} ({{ $labels.edge }} -> {{ $labels.remote }}) is down"
+        description: "Compare with the FortiGate end on the Network Map."
+    - alert: VMwareVcdTasksFailing
+      expr: max(vcd_tasks_failed_24h{job="vcd"}) > 0
+      for: 5m
+      labels: {severity: info}
+      annotations:
+        summary: "{{ $value }} Cloud Director task(s) failed at iOmart in the last 24 hours"
+        description: "See 'Failed tasks' on the iOmart VCD dashboard."

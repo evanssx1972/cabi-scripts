@@ -1,0 +1,18 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "GrafanaReadOnlyFromCabi",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:DescribeInstances", "ec2:DescribeInstanceStatus", "ec2:DescribeVolumes", "ec2:DescribeSnapshots",
+        "ec2:DescribeAddresses", "ec2:DescribeRegions", "ec2:DescribeSecurityGroups",
+        "dlm:GetLifecyclePolicies", "dlm:GetLifecyclePolicy",
+        "rbin:ListRules", "rbin:GetRule",
+        "cloudwatch:GetMetricData", "cloudwatch:GetMetricStatistics", "cloudwatch:ListMetrics"
+      ],
+      "Resource": "*",
+      "Condition": { "IpAddress": { "aws:SourceIp": [ "86.12.136.196/32", "185.17.164.196/32", "185.17.164.217/32", "185.255.108.34/32" ] } }
+    }
+  ]
+}

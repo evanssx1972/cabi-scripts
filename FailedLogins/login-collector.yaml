@@ -1,0 +1,39 @@
+# Failed logins collector (job="logins"): Entra ID sign-in logs (Graph) + FortiGate auth failures (FortiAnalyzer). Every 15 minutes. Read-only.
+# Secret login-collector-creds (mssecurity.env, faz.env) and ConfigMap login-collector-script are created by install-login-collector.sh.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: login-collector
+  namespace: monitoring
+  labels: {app.kubernetes.io/name: login-collector}
+spec:
+  schedule: "7-59/15 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 600
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels: {app.kubernetes.io/name: login-collector}
+        spec:
+          restartPolicy: Never
+          serviceAccountName: cabi-collector
+          automountServiceAccountToken: false
+          containers:
+          - name: collector
+            image: alpine:3.20
+            command: ["sh", "-c", "apk add -q --no-cache python3 tzdata >/dev/null && python3 /scripts/login-metrics.py"]
+            env:
+            - {name: CRED_DIR, value: /creds}
+            - {name: PUSHGATEWAY_URL, value: "http://pushgateway.monitoring.svc:9091"}
+            resources: {requests: {cpu: 20m, memory: 64Mi}, limits: {memory: 384Mi}}
+            volumeMounts:
+            - {name: script, mountPath: /scripts, readOnly: true}
+            - {name: creds, mountPath: /creds, readOnly: true}
+          volumes:
+          - {name: script, configMap: {name: login-collector-script}}
+          - {name: creds, secret: {secretName: login-collector-creds}}

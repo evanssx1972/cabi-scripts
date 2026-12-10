@@ -1,0 +1,53 @@
+# NOC morning digest - weekdays 07:50 UK time, emails IT Operations (see noc-digest.sh)
+# Install: ./install-noc-digest.sh   (creates the ConfigMap from noc-digest.sh and applies this file)
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: noc-digest
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: cabi-collector
+    cabi/collector: noc-digest
+spec:
+  schedule: "50 7 * * 1-5"
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 600
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: cabi-collector
+            cabi/collector: noc-digest
+        spec:
+          serviceAccountName: cabi-collector
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          containers:
+          - name: digest
+            image: alpine:3.20
+            command:
+            - sh
+            - -c
+            - for i in 1 2 3 4 5; do apk add --no-cache -q bash curl jq coreutils tzdata gawk >/dev/null 2>&1 && break; echo "package install failed (try $i of 5) - retrying in 30s" >&2; sleep 30; done; exec bash /scripts/noc-digest.sh
+            env:
+            - name: TZ
+              value: Europe/London
+            resources:
+              requests: {cpu: 10m, memory: 32Mi}
+              limits: {memory: 256Mi}
+            securityContext:
+              allowPrivilegeEscalation: false
+            volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+          volumes:
+          - name: scripts
+            configMap:
+              name: noc-digest-script

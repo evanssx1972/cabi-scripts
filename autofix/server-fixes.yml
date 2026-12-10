@@ -1,0 +1,48 @@
+# Azure DevOps pipeline - server compliance auto-fixes (Invoke-ServerFixes.ps1) on HQ-AUTO1.
+# Runs every weekday morning; also run it by hand from Pipelines > server-fixes > Run (untick "apply" for a dry run).
+# Needs: variable group "server-fixes" (GRAFANA_URL, GRAFANA_TOKEN, NESSUS_URL, NESSUS_ACCESS_KEY, NESSUS_SECRET_KEY, NESSUS_CATCHUP_SCAN)
+#        secure file "kubeconfig-onprem" (kubeconfig for the on-prem cluster: kubectl apply + Pushgateway port-forward)
+trigger: none
+schedules:
+  - cron: '23 6 * * 1-5'            # 06:23 UTC, Mon-Fri
+    displayName: Weekday server fixes
+    branches: { include: [ main ] }
+    always: true
+parameters:
+  - name: apply
+    displayName: Apply fixes (untick = dry run)
+    type: boolean
+    default: true
+  - name: maxServers
+    displayName: Max servers per fix per run
+    type: number
+    default: 10
+pool:
+  name: HQ-OnPrem
+variables:
+  - group: server-fixes
+steps:
+  - task: DownloadSecureFile@1
+    name: kube
+    inputs:
+      secureFile: kubeconfig-onprem
+  - task: PowerShell@2
+    displayName: Invoke-ServerFixes
+    inputs:
+      targetType: filePath
+      filePath: $(Build.SourcesDirectory)/monitoring/windows/Invoke-ServerFixes.ps1
+      arguments: >-
+        -MaxServers ${{ parameters.maxServers }}
+        -DeployFolder "$(Build.SourcesDirectory)/monitoring/windows"
+        ${{ iif(parameters.apply, '-Apply', '') }}
+      pwsh: false
+    env:
+      KUBECONFIG: $(kube.secureFilePath)
+      GRAFANA_TOKEN: $(GRAFANA_TOKEN)
+      NESSUS_ACCESS_KEY: $(NESSUS_ACCESS_KEY)
+      NESSUS_SECRET_KEY: $(NESSUS_SECRET_KEY)
+  - task: PublishPipelineArtifact@1
+    condition: always()
+    inputs:
+      targetPath: D:\ScriptOutput\server-fixes
+      artifact: server-fixes-$(Build.BuildId)

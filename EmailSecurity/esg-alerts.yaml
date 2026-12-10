@@ -1,0 +1,36 @@
+# Libraesva email security alerts (job="esg"). Security team.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-esg-alerts
+  namespace: monitoring
+  labels: {release: prom-stack}
+spec:
+  groups:
+  - name: cabi.esg
+    rules:
+    - alert: EsgCollectorDown
+      expr: esg_up{job="esg"} == 0 or (time() - esg_collector_last_run_timestamp{job="esg"}) > 2700
+      for: 15m
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "Libraesva email security collector is not getting data"
+        description: "kubectl -n monitoring logs job/<latest esg-collector job>. Login failures usually mean the grafana-api API key was regenerated (update ~/.config/cabi/esg.env and run install-esg-collector.sh --update)."
+    - alert: EsgThreatSpike
+      expr: sum(esg_messages_1h{job="esg",direction="incoming",category="Threat"}) >= 20
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "{{ $value | printf \"%.0f\" }} malicious emails (virus / phishing / sandbox) blocked in the last hour"
+        description: "Possibly a targeted campaign. Check Email security > Recent threats: who is being targeted and whether any similar mail got through."
+    - alert: EsgInboundMailStopped
+      expr: sum(esg_messages_1h{job="esg",direction="incoming"}) == 0
+      for: 2h
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "No inbound email through the Libraesva gateway for 3 hours"
+        description: "Check the MX records, the ESG cloud status (status.libraesva.com) and delivery to Microsoft 365."
+    - alert: EsgLicenceExpiringSoon
+      expr: (esg_license_expiry_timestamp{job="esg"} - time()) / 86400 < 30
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "Libraesva ESG licence expires in {{ $value | printf \"%.0f\" }} days"

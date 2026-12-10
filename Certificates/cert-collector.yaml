@@ -1,0 +1,109 @@
+# Website certificate checker for the Certificates tab of the NOC hub. Pushes to the Pushgateway:
+#   cert-collector          hourly  - every site in cert-targets.csv: certificate expiry, trust, name match   (job="certs")
+#   cert-domains-collector  daily   - domain registration expiry from the registries (RDAP)                   (job="certs_domains")
+# Script: ConfigMap monitoring/cert-collector-script. Site list: ConfigMap monitoring/cert-targets. Both made by install-certs.sh.
+# Run now: kubectl -n monitoring create job --from=cronjob/cert-collector cert-now
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cert-collector
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: cabi-collector
+    cabi/collector: certs
+spec:
+  schedule: '17 * * * *'
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 600
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: cabi-collector
+            cabi/collector: certs
+        spec:
+          serviceAccountName: cabi-collector
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          containers:
+          - name: collector
+            image: python:3.12-alpine
+            command: ["python3", "/scripts/cert-metrics.py"]
+            env:
+            - {name: CERT_TARGETS, value: /config/cert-targets.csv}
+            - {name: PUSHGATEWAY_URL, value: http://pushgateway.monitoring.svc:9091}
+            resources:
+              requests: {cpu: 10m, memory: 32Mi}
+              limits: {memory: 128Mi}
+            securityContext:
+              allowPrivilegeEscalation: false
+              runAsNonRoot: true
+              runAsUser: 65534
+              runAsGroup: 65534
+            volumeMounts:
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+          volumes:
+          - name: config
+            configMap: {name: cert-targets}
+          - name: scripts
+            configMap: {name: cert-collector-script}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cert-domains-collector
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: cabi-collector
+    cabi/collector: certs-domains
+spec:
+  schedule: '47 6 * * *'
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 900
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: cabi-collector
+            cabi/collector: certs-domains
+        spec:
+          serviceAccountName: cabi-collector
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          containers:
+          - name: collector
+            image: python:3.12-alpine
+            command: ["python3", "/scripts/cert-metrics.py", "--domains"]
+            env:
+            - {name: CERT_TARGETS, value: /config/cert-targets.csv}
+            - {name: PUSHGATEWAY_URL, value: http://pushgateway.monitoring.svc:9091}
+            resources:
+              requests: {cpu: 10m, memory: 32Mi}
+              limits: {memory: 128Mi}
+            securityContext:
+              allowPrivilegeEscalation: false
+              runAsNonRoot: true
+              runAsUser: 65534
+              runAsGroup: 65534
+            volumeMounts:
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+          volumes:
+          - name: config
+            configMap: {name: cert-targets}
+          - name: scripts
+            configMap: {name: cert-collector-script}

@@ -1,0 +1,43 @@
+# Security extras collector (job="secextra"): Entra privileged role changes + role holders, MFA coverage, app secret/certificate expiry,
+# FortiGate configuration changes (FortiAnalyzer). Hourly. Read-only.
+# Secret secextra-collector-creds (mssecurity.env, faz.env) and ConfigMap secextra-collector-script are created by install-secextra-collector.sh.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: secextra-collector
+  namespace: monitoring
+  labels: {app.kubernetes.io/name: secextra-collector}
+spec:
+  schedule: "44 * * * *"   # clear of the login collector (7,22,37,52) - both read the Entra audit logs
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 900
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels: {app.kubernetes.io/name: secextra-collector}
+        spec:
+          restartPolicy: Never
+          serviceAccountName: cabi-collector
+          automountServiceAccountToken: false
+          securityContext: {runAsNonRoot: true, runAsUser: 65534, seccompProfile: {type: RuntimeDefault}}
+          containers:
+          - name: collector
+            image: python:3.12-alpine
+            command: ["python3", "/scripts/secextra-metrics.py"]
+            env:
+            - {name: CRED_DIR, value: /creds}
+            - {name: PUSHGATEWAY_URL, value: "http://pushgateway.monitoring.svc:9091"}
+            - {name: TZ, value: Europe/London}
+            resources: {requests: {cpu: 20m, memory: 64Mi}, limits: {memory: 384Mi}}
+            securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+            volumeMounts:
+            - {name: script, mountPath: /scripts, readOnly: true}
+            - {name: creds, mountPath: /creds, readOnly: true}
+          volumes:
+          - {name: script, configMap: {name: secextra-collector-script}}
+          - {name: creds, secret: {secretName: secextra-collector-creds}}

@@ -1,0 +1,1 @@
+Register-ScheduledTask -TaskName "Winget Auto Upgrade" -Trigger (New-ScheduledTaskTrigger -Daily -At 3am) -Action (New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c winget upgrade --all --silent --accept-package-agreements --accept-source-agreements") -User "NT AUTHORITY\SYSTEM" -RunLevel Highest

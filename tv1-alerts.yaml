@@ -1,0 +1,31 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-tv1-alerts
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+    - name: cabi-tv1
+      rules:
+        - alert: TrendVisionOneHighAlert
+          expr: max by (id, severity, model, hosts, accounts, link) (tv1_alert{severity=~"high|critical", status="Open"}) > time() - 7200
+          labels: {severity: warning, team: security}
+          annotations:
+            summary: "Trend Vision One {{ $labels.severity }} alert: {{ $labels.model }} on {{ $labels.hosts }}"
+            description: "Workbench {{ $labels.id }} (account {{ $labels.accounts }}). Open in Vision One: {{ $labels.link }}"
+        - alert: TrendVisionOneSensorsDisconnected
+          expr: max(tv1_problem_endpoints{problem="Sensor disconnected"}) > 25
+          for: 6h
+          labels: {severity: info, team: security}
+          annotations:
+            summary: "{{ $value }} Trend Vision One endpoint sensors are disconnected"
+            description: "Dashboard only for now. /d/cabi-tv1"
+        - alert: TrendVisionOneCollectorDown
+          expr: time() - max(tv1_collector_last_run_timestamp) > 2700 or max(tv1_up) == 0
+          for: 15m
+          labels: {severity: warning, team: security}
+          annotations:
+            summary: "Grafana is not getting data from Trend Vision One"
+            description: "kubectl -n monitoring logs job/<latest tv1-collector job>. The API key expires after a year - check Administration > API Keys."

@@ -1,0 +1,59 @@
+# AKS network alerts (job="aks-network", from aks-network-metrics.sh). Names start AKS so the NOC puts them under "AKS".
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-aks-network-alerts
+  namespace: monitoring
+  labels: {release: prom-stack}
+spec:
+  groups:
+  - name: cabi.aks-network
+    rules:
+    - alert: AKSNetworkCollectorStale
+      expr: (time() - max(aksnet_collector_last_run_timestamp{job="aks-network"})) > 2700 or max(aksnet_up{job="aks-network"}) == 0
+      for: 10m
+      labels: {severity: warning}
+      annotations:
+        summary: "AKS network data has not been read for 45+ minutes"
+        description: "Check the cron job and /home/its/aks-health/aks-network.log on kubernetes-master-01 (az login expired?)."
+    - alert: AKSVpnConnectionDown
+      expr: aksnet_vpn_connected{job="aks-network"} == 0
+      for: 10m
+      labels: {severity: critical}
+      annotations:
+        summary: "Azure VPN connection {{ $labels.connection }} is not connected"
+        description: "HQ <-> Azure traffic over this tunnel is down. Compare with the FortiGate end on the Network Map."
+    - alert: AKSVnetPeeringDisconnected
+      expr: aksnet_peering_connected{job="aks-network"} == 0
+      for: 15m
+      labels: {severity: critical}
+      annotations:
+        summary: "VNet peering {{ $labels.peering }} on {{ $labels.vnet }} is not connected"
+        description: "Traffic between the peered VNets stops. Usually one side of the peering was deleted or re-created - re-sync it in the portal."
+    - alert: AKSSubnetIpsLow
+      expr: 100 * aksnet_subnet_ips_used{job="aks-network"} / (aksnet_subnet_ips_total{job="aks-network"} > 0) > 85
+      for: 30m
+      labels: {severity: warning}
+      annotations:
+        summary: "Subnet {{ $labels.subnet }} ({{ $labels.vnet }}) has used {{ $value | printf \"%.0f\" }}% of its IP addresses"
+        description: "New nodes (scale-out, upgrades) or private endpoints may fail to get an address."
+    - alert: AKSNodePoolNodesNotReady
+      expr: aksnet_nodepool_ready{job="aks-network"} < aksnet_nodepool_nodes{job="aks-network"}
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "AKS node pool {{ $labels.pool }}: {{ $value }} node(s) ready, fewer than it has"
+    - alert: AKSPrivateEndpointNotApproved
+      expr: aksnet_private_endpoint_approved{job="aks-network"} == 0
+      for: 30m
+      labels: {severity: warning}
+      annotations:
+        summary: "Private endpoint {{ $labels.name }} is not approved / connected"
+        description: "The service behind it is not reachable privately from AKS."
+    - alert: AKSNsgInternetRuleAdded
+      expr: max by (nsg) (aksnet_nsg_internet_inbound_rules{job="aks-network"}) > max by (nsg) (max_over_time(aksnet_nsg_internet_inbound_rules{job="aks-network"}[1d] offset 1h))
+      for: 5m
+      labels: {severity: warning}
+      annotations:
+        summary: "NSG {{ $labels.nsg }} has a new rule allowing inbound traffic from the internet"
+        description: "Check it was intended - the rules are listed on the AKS Network Map."

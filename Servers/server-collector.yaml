@@ -1,0 +1,74 @@
+# Server estate collector - joins AD, PDQ, Xensam, Trend, Heimdal, windows_exporter, WhatsUp Gold, vCenter, Hyper-V, Azure, the Linux list
+# and Nessus into one list of servers and pushes it to the Pushgateway (job="servers") for the Server Estate dashboard.
+# Credentials: Secret monitoring/server-collector-creds   Scripts: ConfigMap monitoring/server-collector-script (server-estate.py + laptop-estate.py)
+# Both created by install-server-collector.sh. Run now: kubectl -n monitoring create job --from=cronjob/server-collector server-now
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: server-collector
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: cabi-collector
+    cabi/collector: servers
+spec:
+  schedule: '41 * * * *'
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 1800
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: cabi-collector
+            cabi/collector: servers
+        spec:
+          serviceAccountName: cabi-collector
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            fsGroup: 65534
+          containers:
+          - name: collector
+            image: python:3.12-alpine
+            command:
+            - sh
+            - -c
+            - for i in 1 2 3 4 5; do pip install --quiet --no-cache-dir --disable-pip-version-check --target /tmp/py ldap3 tzdata pywinrm >/dev/null 2>&1 && break; echo "pip install failed (try $i of 5) - retrying in 30s" >&2; sleep 30; done; PYTHONPATH=/tmp/py exec python3 /scripts/server-estate.py
+            env:
+            - name: CRED_DIR
+              value: /etc/cabi
+            - name: PUSHGATEWAY_URL
+              value: http://pushgateway.monitoring.svc:9091
+            - name: CACHE_DIR
+              value: /tmp
+            resources:
+              requests:
+                cpu: 20m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              runAsUser: 65534
+              runAsGroup: 65534
+            volumeMounts:
+            - name: creds
+              mountPath: /etc/cabi
+              readOnly: true
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+          volumes:
+          - name: creds
+            secret:
+              secretName: server-collector-creds
+              defaultMode: 0444
+          - name: scripts
+            configMap:
+              name: server-collector-script

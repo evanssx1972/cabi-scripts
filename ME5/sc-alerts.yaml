@@ -1,0 +1,76 @@
+# Alerts for the Dell Compellent SCv3020 collector (job="compellent"). Goes to the infrastructure email list.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-compellent-alerts
+  namespace: monitoring
+  labels: {release: prom-stack}
+spec:
+  groups:
+  - name: cabi.compellent
+    rules:
+    - record: cabi:sc_space_used:percent
+      expr: 100 * sc_space_bytes{job="compellent",type="used"} / ignoring(type) (sc_space_bytes{job="compellent",type="used"} + ignoring(type) sc_space_bytes{job="compellent",type="free"})
+    - alert: SCSpaceHigh
+      expr: cabi:sc_space_used:percent > 80
+      for: 30m
+      labels: {severity: warning}
+      annotations:
+        summary: "SCv3020 {{ $labels.array }} is {{ $value | printf \"%.0f\" }}% full"
+        description: "Check snapshot (replay) space and expiry on the VMware dashboard > Storage - Dell Compellent."
+    - alert: SCSpaceCritical
+      expr: cabi:sc_space_used:percent > 90
+      for: 10m
+      labels: {severity: critical}
+      annotations:
+        summary: "SCv3020 {{ $labels.array }} is {{ $value | printf \"%.0f\" }}% full"
+        description: "Expire old replays or free space now - when the SC runs out of space volumes go read-only."
+    - alert: SCFullWithin30Days
+      expr: (min by (array, folder) (sc_disk_folder_estimated_full_timestamp{job="compellent"} > 0) - time()) < 30 * 86400
+      for: 1h
+      labels: {severity: warning}
+      annotations:
+        summary: "SCv3020 disk folder {{ $labels.folder }} is estimated to be full in {{ $value | humanizeDuration }}"
+        description: "Dell Storage Manager's own growth estimate. Plan space or reduce snapshot retention."
+    - alert: SCControllerDown
+      expr: sc_controller_up{job="compellent"} == 0
+      for: 5m
+      labels: {severity: critical}
+      annotations:
+        summary: "SCv3020 {{ $labels.array }} {{ $labels.controller }} is not Up"
+        description: "The array is running on one controller - no redundancy. Check Dell Storage Manager and open a Dell case."
+    - alert: SCUnhealthyDisks
+      expr: sum by (array, folder) (sc_disk_folder_unhealthy_disks{job="compellent"}) > 0
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "SCv3020 {{ $labels.array }} reports {{ $value }} unhealthy disk(s) in {{ $labels.folder }}"
+        description: "Check the disk in Dell Storage Manager and arrange replacement."
+    - alert: SCVolumeDown
+      expr: sc_volume_up{job="compellent"} == 0
+      for: 10m
+      labels: {severity: warning}
+      annotations:
+        summary: "SCv3020 volume {{ $labels.volume }} is not Up"
+        description: "Check the volume status in Dell Storage Manager."
+    - alert: SCSlowResponse
+      expr: max by (array, op) (sc_latency_seconds{job="compellent"}) > 0.02
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "SCv3020 {{ $labels.array }} {{ $labels.op }} latency is {{ $value | humanizeDuration }}"
+        description: "Sustained >20 ms - VMs on this storage will be slow. Check the busiest volumes on the VMware dashboard."
+    - alert: SCControllerBusy
+      expr: sc_controller_cpu_percent{job="compellent"} > 85
+      for: 30m
+      labels: {severity: warning}
+      annotations:
+        summary: "SCv3020 {{ $labels.controller }} CPU at {{ $value }}% for 30 minutes"
+        description: "Check the busiest volumes on the VMware dashboard (backups, Storage vMotion, Data Progression)."
+    - alert: SCCollectorDown
+      expr: time() - max(sc_collector_last_run_timestamp{job="compellent"}) > 1200 or max(sc_up{job="compellent"}) == 0
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "Grafana is not getting data from the SCv3020 (Dell Storage Manager on HQ-APP001)"
+        description: "kubectl -n monitoring logs job/<latest sc-collector job>. Check the Data Collector service on HQ-APP001 and the svc-grafana user."

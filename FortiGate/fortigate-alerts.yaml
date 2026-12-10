@@ -1,0 +1,210 @@
+# Alerts for the FortiGate + FortiSwitch collector (job="fortigate"; label site = HQ, Silwood, ...). Infrastructure alerts (route FortiGate|FortiSwitch to infra-email).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-fortigate-alerts
+  namespace: monitoring
+  labels: {release: prom-stack}
+spec:
+  groups:
+  - name: cabi.fortigate
+    rules:
+    # ---------- FortiGate
+    - alert: FortiGateCollectorDown
+      expr: fortigate_up{job="fortigate"} == 0 or (time() - fortigate_collector_last_run_timestamp{job="fortigate"}) > 1200
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ $labels.site }} FortiGate collector is not getting data - network dashboard is stale"
+        description: "kubectl -n monitoring logs job/<latest fortigate-collector job>. 401 = API key expired/regenerated (update ~/.config/cabi/fortigate.env and run install-fortigate-collector.sh --update)."
+    - alert: FortiGateHAMemberLost
+      expr: fortigate_ha_members{job="fortigate"} < 2 and max_over_time(fortigate_ha_members{job="fortigate"}[7d]) >= 2
+      for: 5m
+      labels: {severity: critical}
+      annotations:
+        summary: "{{ $labels.site }} FortiGate HA cluster has only {{ $value }} member - no failover if the firewall fails"
+        description: "Check the secondary unit (System > HA): power, HA cables or a failed unit."
+    - alert: FortiGateHAOutOfSync
+      expr: fortigate_ha_in_sync{job="fortigate"} == 0
+      for: 30m
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ $labels.site }} FortiGate HA members' configuration is out of sync"
+        description: "FortiGate CLI: diagnose sys ha checksum cluster. A failover now would run an older config."
+    - alert: FortiGateCpuHigh
+      expr: fortigate_cpu_percent{job="fortigate"} > 85
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ $labels.site }} FortiGate CPU at {{ $value | printf \"%.0f\" }}% for 15 minutes"
+        description: "Check top sessions / sources (Dashboard > FortiView) and diagnose sys top."
+    - alert: FortiGateMemoryHigh
+      expr: fortigate_memory_percent{job="fortigate"} > 80
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ $labels.site }} FortiGate memory at {{ $value | printf \"%.0f\" }}%"
+        description: "FortiOS enters conserve mode at about 88% (security inspection is affected). diagnose sys top-mem."
+    - alert: FortiGateConserveModeRisk
+      expr: fortigate_memory_percent{job="fortigate"} > 88
+      for: 5m
+      labels: {severity: critical}
+      annotations:
+        summary: "{{ $labels.site }} FortiGate memory at {{ $value | printf \"%.0f\" }}% - conserve mode likely"
+        description: "In conserve mode the FortiGate may stop or bypass AV/IPS inspection. Check diagnose hardware sysinfo conserve."
+    - alert: FortiGateWanOrFortiLinkDown
+      expr: |
+        fortigate_interface_up{job="fortigate"} == 0
+          and on (site, interface) (group by (site, interface) (max_over_time(fortigate_default_route{job="fortigate"}[7d])) or group by (site, interface) (fortigate_interface_up{job="fortigate",interface="fortilink"}))
+      for: 2m
+      labels: {severity: critical}
+      annotations:
+        summary: "{{ $labels.site }} FortiGate {{ $labels.interface }} is down"
+        description: "Internet (default-route) interface = site internet and VPNs; fortilink = link to the switches."
+    - alert: FortiGateInterfaceDown
+      expr: |
+        fortigate_interface_up{job="fortigate",interface!="fortilink"} == 0
+          and on (site, interface) max by (site, interface) (max_over_time(fortigate_interface_up{job="fortigate"}[7d])) == 1
+          unless on (site, interface) group by (site, interface) (max_over_time(fortigate_default_route{job="fortigate"}[7d]))
+      for: 10m
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ $labels.site }} FortiGate interface {{ $labels.interface }} {{ $labels.alias }} went down"
+        description: "It was up in the last 7 days. If it was taken out of use on purpose this clears after 7 days (or silence it)."
+    - alert: FortiGateNoDefaultRoute
+      expr: fortigate_default_routes{job="fortigate"} == 0
+      for: 5m
+      labels: {severity: critical}
+      annotations:
+        summary: "{{ $labels.site }} FortiGate has no default route - {{ $labels.site }} has no internet"
+        description: "Check VIRGIN-WAN and the static route to the ISP gateway."
+    - alert: FortiGateIpsecTunnelDown
+      expr: fortigate_ipsec_tunnel_up{job="fortigate"} == 0
+      for: 10m
+      labels: {severity: critical}
+      annotations:
+        summary: "{{ $labels.site }} VPN {{ $labels.tunnel }} is down"
+        description: "Remote gateway {{ $labels.remote }}. VPN > IPsec Tunnels; diagnose vpn ike gateway list name \"{{ $labels.tunnel }}\"."
+    - alert: FortiGateInterfaceErrors
+      expr: (increase(fortigate_interface_rx_errors_total{job="fortigate"}[1h]) + increase(fortigate_interface_tx_errors_total{job="fortigate"}[1h])) > 100
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ $labels.site }} FortiGate {{ $labels.interface }}: {{ $value | printf \"%.0f\" }} errors in the last hour"
+        description: "Usually a bad cable/optic or duplex mismatch."
+    # ---------- FortiSwitches
+    - alert: FortiSwitchOffline
+      expr: fortigate_switch_up{job="fortigate"} == 0
+      for: 5m
+      labels: {severity: critical}
+      annotations:
+        summary: "{{ $labels.site }} FortiSwitch {{ $labels.switch }} ({{ $labels.ip }}) is offline from FortiLink"
+        description: "WiFi & Switch Controller > Managed FortiSwitches. Everything patched into it is likely offline."
+    - alert: FortiSwitchMissing
+      expr: count by (site) (fortigate_switch_up{job="fortigate"}) < max_over_time(count by (site) (fortigate_switch_up{job="fortigate"})[1d:5m])
+      for: 10m
+      labels: {severity: critical}
+      annotations:
+        summary: "A {{ $labels.site }} FortiSwitch has disappeared from FortiLink ({{ $value }} reporting now)"
+        description: "Compare with the Switches table on the HQ network dashboard."
+    - alert: FortiSwitchUplinkDown
+      expr: |
+        fortigate_switch_port_up{job="fortigate"} == 0
+          and on (site, switch, port) max by (site, switch, port) (max_over_time(fortigate_switch_port_up{job="fortigate",role!="access"}[7d])) == 1
+      for: 5m
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ $labels.site }} FortiSwitch {{ $labels.switch }} {{ $labels.port }} (uplink / FortiLink / MCLAG) is down"
+        description: "The switch has lost a redundant path - one more failure and it is cut off."
+    - alert: FortiSwitchCorePortDown
+      expr: |
+        fortigate_switch_port_up{job="fortigate",switch=~"CORE-.*"} == 0
+          and on (site, switch, port) max by (site, switch, port) (max_over_time(fortigate_switch_port_up{job="fortigate"}[7d])) == 1
+          unless on (site, switch, port) max by (site, switch, port) (max_over_time(fortigate_switch_port_up{job="fortigate",role!="access"}[7d]))
+      for: 10m
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ $labels.site }} core switch {{ $labels.switch }} {{ $labels.port }} ({{ $labels.vlan }}) went down"
+        description: "Core ports carry servers, hosts and storage. It was up in the last 7 days."
+    - alert: FortiSwitchUnhealthy
+      expr: fortigate_switch_health_ok{job="fortigate"} == 0
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ $labels.site }} FortiSwitch {{ $labels.switch }} health is not good"
+        description: "See the switch row on the HQ network dashboard (CPU, memory, temperature, fans, PSUs)."
+    - alert: FortiSwitchPsuFailed
+      expr: fortigate_switch_psu_ok{job="fortigate"} == 0
+      for: 5m
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ $labels.site }} FortiSwitch {{ $labels.switch }} {{ $labels.psu }} has failed or lost power"
+        description: "Running on one PSU - check the power feed / PDU, then the PSU."
+    - alert: FortiSwitchFanFailed
+      expr: fortigate_switch_fan_ok{job="fortigate"} == 0
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ $labels.site }} FortiSwitch {{ $labels.switch }} {{ $labels.fan }} has failed"
+    - alert: FortiSwitchTemperatureHigh
+      expr: fortigate_switch_component_ok{job="fortigate",component="temperature"} == 0
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ $labels.site }} FortiSwitch {{ $labels.switch }} temperature is not in the good range"
+        description: "Check the comms room cooling."
+    - alert: FortiSwitchPortErrors
+      expr: |
+        (increase(fortigate_switch_port_rx_errors_total{job="fortigate"}[1h]) + increase(fortigate_switch_port_crc_alignments_total{job="fortigate"}[1h])) > 100
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ $labels.site }} FortiSwitch {{ $labels.switch }} {{ $labels.port }}: {{ $value | printf \"%.0f\" }} receive/CRC errors in the last hour"
+        description: "Usually a bad cable, patch lead or optic."
+    - alert: FortiSwitchOpticFault
+      expr: fortigate_switch_transceiver_ok{job="fortigate"} == 0
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ $labels.site }} FortiSwitch {{ $labels.switch }} {{ $labels.port }} optic ({{ $labels.part }}) reports a fault"
+    # ---- FortiAPs (v4) - known APs are named AP-*; anything else is an AP the FortiGate has not been told about
+    - alert: FortiAPOffline
+      expr: fortigate_ap_up{job="fortigate",ap=~"AP-.*"} == 0
+      for: 10m
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ $labels.site }} FortiAP {{ $labels.ap }} is not connected (status {{ $labels.status }})"
+        description: "Last seen on switch {{ $labels.switch }} port {{ $labels.port }}. Check PoE on that port and the AP's CAPWAP status in WiFi & Switch Controller > Managed FortiAPs."
+    - alert: FortiAPMissing
+      expr: |
+        count by (site) (fortigate_ap_up{job="fortigate",ap=~"AP-.*"})
+          < max_over_time(count by (site) (fortigate_ap_up{job="fortigate",ap=~"AP-.*"})[1d:30m])
+      for: 30m
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ $labels.site }}: fewer FortiAPs reporting than in the last 24 hours ({{ $value }} now)"
+        description: "An AP has dropped out of the FortiGate's managed AP list completely (deleted, or lost its config). Compare with the Network Map."
+    - alert: FortiAPUnknownJoining
+      expr: fortigate_ap_up{job="fortigate",ap!~"AP-.*"} == 0
+      for: 1h
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ $labels.site }}: unknown FortiAP {{ $labels.ap }} ({{ $labels.serial }}) is trying to join from {{ $labels.ip }}"
+        description: "Not one of ours by name. If it is not a new AP being installed, delete it from Managed FortiAPs and make sure FortiAP discovery / CAPWAP is not allowed on the WAN interface."
+    # ---- HQ internet circuits (v5) - Virgin Media HSRP pair; NTUs patched into H-426E port16 (Oxford/BT) and G-426E port16 (Winnersh/Vodafone)
+    - alert: FortiGateCircuitLinkDown
+      expr: |
+        label_replace(max(fortigate_switch_port_up{job="fortigate",switch="H-426E",port="port16"}), "circuit", "Oxford BT CAL343151", "", "") == 0
+        or label_replace(max(fortigate_switch_port_up{job="fortigate",switch="G-426E",port="port16"}), "circuit", "Winnersh Vodafone CAL343156", "", "") == 0
+      for: 2m
+      labels: {severity: critical}
+      annotations:
+        summary: "HQ internet circuit {{ $labels.circuit }}: link to the Virgin router is DOWN"
+        description: "HQ is running on the other circuit only (HSRP should have moved the gateway). Check the router/NTU, then call Virgin Media Business quoting the circuit number."
+    - alert: FortiGateCircuitGatewayNoPing
+      expr: probe_success{job="circuit-ping"} == 0
+      for: 5m
+      labels: {severity: warning}
+      annotations:
+        summary: "HQ internet gateway {{ $labels.instance }} is not answering ping"
+        description: ".193 = Oxford/BT VIP, .225 = Winnersh/Vodafone VIP. If the switch port is still up, the router or HSRP has a problem rather than the cable."

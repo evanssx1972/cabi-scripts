@@ -1,0 +1,365 @@
+{
+  "paging": {
+    "pageId": "0",
+    "size": 71
+  },
+  "data": {
+    "groups": [
+      {
+        "parentGroupId": "0",
+        "name": "All devices (dynamic group)",
+        "id": "2"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "All routers (dynamic group)",
+        "id": "3"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "Backup Infrastructure",
+        "id": "97"
+      },
+      {
+        "parentGroupId": "4",
+        "name": "Cisco",
+        "id": "21"
+      },
+      {
+        "parentGroupId": "4",
+        "name": "Cloud",
+        "id": "43"
+      },
+      {
+        "parentGroupId": "31",
+        "name": "Cloud Infrastructure",
+        "id": "42"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "Completely Down Devices",
+        "id": "11"
+      },
+      {
+        "parentGroupId": "31",
+        "name": "Core Infrastructure",
+        "id": "32"
+      },
+      {
+        "parentGroupId": "4",
+        "name": "CPU Performance Collections",
+        "id": "14"
+      },
+      {
+        "parentGroupId": "4",
+        "name": "Devices with Monitored Applications",
+        "id": "44"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "Discovered Devices",
+        "id": "41"
+      },
+      {
+        "parentGroupId": "4",
+        "name": "Disk Performance Collections",
+        "id": "13"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "Domain Controllers",
+        "id": "83"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "Down Monitor",
+        "id": "12"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "Dynamic Group Examples",
+        "id": "4"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "EMAIL",
+        "id": "73"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "Finance Servers",
+        "id": "65"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "Firewalls",
+        "id": "93"
+      },
+      {
+        "parentGroupId": "4",
+        "name": "Frequently Polled",
+        "id": "25"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "Ghana",
+        "id": "71"
+      },
+      {
+        "parentGroupId": "46",
+        "name": "HQ Audio Visual Network (VLAN 13)",
+        "id": "48"
+      },
+      {
+        "parentGroupId": "46",
+        "name": "HQ Backup Network",
+        "id": "57"
+      },
+      {
+        "parentGroupId": "46",
+        "name": "HQ BMS Network (VLAN8)",
+        "id": "56"
+      },
+      {
+        "parentGroupId": "46",
+        "name": "HQ Development Servers (VLAN4)",
+        "id": "55"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "HQ Devices",
+        "id": "46"
+      },
+      {
+        "parentGroupId": "46",
+        "name": "HQ Production Servers (VLAN5)",
+        "id": "50"
+      },
+      {
+        "parentGroupId": "46",
+        "name": "HQ Storage Network (VLAN130-131)",
+        "id": "49"
+      },
+      {
+        "parentGroupId": "46",
+        "name": "HQ Wireless APs",
+        "id": "54"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "Hyper-V Hosts",
+        "id": "98"
+      },
+      {
+        "parentGroupId": "4",
+        "name": "Hyper-V Servers",
+        "id": "38"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "iDRACs",
+        "id": "62"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "India Network",
+        "id": "67"
+      },
+      {
+        "parentGroupId": "4",
+        "name": "Interface Performance Collections",
+        "id": "17"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "Internet",
+        "id": "52"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "iOmart Systems",
+        "id": "84"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "Kenya",
+        "id": "87"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "Kubernetes (Azure)",
+        "id": "80"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "Kubernetes (DEV/STAGING)",
+        "id": "77"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "Layer 2 Maps",
+        "id": "31"
+      },
+      {
+        "parentGroupId": "4",
+        "name": "Log Sources",
+        "id": "45"
+      },
+      {
+        "parentGroupId": "4",
+        "name": "Maintenance",
+        "id": "27"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "MarkLogic",
+        "id": "63"
+      },
+      {
+        "parentGroupId": "4",
+        "name": "Memory Performance Collections",
+        "id": "15"
+      },
+      {
+        "parentGroupId": "",
+        "name": "My Network",
+        "id": "0"
+      },
+      {
+        "parentGroupId": "4",
+        "name": "No Credentials",
+        "id": "18"
+      },
+      {
+        "parentGroupId": "4",
+        "name": "No SNMP Credentials",
+        "id": "23"
+      },
+      {
+        "parentGroupId": "4",
+        "name": "No Windows Credentials",
+        "id": "24"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "Pakistan",
+        "id": "74"
+      },
+      {
+        "parentGroupId": "4",
+        "name": "Ping Performance Collections",
+        "id": "16"
+      },
+      {
+        "parentGroupId": "4",
+        "name": "Printers",
+        "id": "26"
+      },
+      {
+        "parentGroupId": "31",
+        "name": "Printing Infrastructure",
+        "id": "36"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "Silwood Park",
+        "id": "85"
+      },
+      {
+        "parentGroupId": "4",
+        "name": "SNMP Credentials",
+        "id": "19"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "SQL Monitor Group",
+        "id": "78"
+      },
+      {
+        "parentGroupId": "4",
+        "name": "Storage",
+        "id": "39"
+      },
+      {
+        "parentGroupId": "31",
+        "name": "Storage Infrastructure",
+        "id": "40"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "Switches",
+        "id": "94"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "Switzerland",
+        "id": "68"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "Uganda",
+        "id": "96"
+      },
+      {
+        "parentGroupId": "4",
+        "name": "Unacknowledged",
+        "id": "28"
+      },
+      {
+        "parentGroupId": "31",
+        "name": "Virtual Infrastructure",
+        "id": "34"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "VMware Hosts",
+        "id": "95"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "VMware Machines",
+        "id": "99"
+      },
+      {
+        "parentGroupId": "4",
+        "name": "VMware Servers",
+        "id": "29"
+      },
+      {
+        "parentGroupId": "31",
+        "name": "VoIP Infrastructure",
+        "id": "35"
+      },
+      {
+        "parentGroupId": "4",
+        "name": "Windows",
+        "id": "22"
+      },
+      {
+        "parentGroupId": "4",
+        "name": "Windows Credentials",
+        "id": "20"
+      },
+      {
+        "parentGroupId": "31",
+        "name": "Windows Infrastructure",
+        "id": "37"
+      },
+      {
+        "parentGroupId": "4",
+        "name": "Wireless",
+        "id": "30"
+      },
+      {
+        "parentGroupId": "31",
+        "name": "Wireless Infrastructure",
+        "id": "33"
+      },
+      {
+        "parentGroupId": "0",
+        "name": "Zambia",
+        "id": "88"
+      }
+    ]
+  }
+}

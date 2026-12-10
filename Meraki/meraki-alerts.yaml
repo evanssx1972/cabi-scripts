@@ -1,0 +1,112 @@
+# Alerts from the Meraki collector (job="meraki"). Applied by install-meraki-collector.sh.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-meraki
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+  - name: cabi.meraki
+    rules:
+    - alert: MerakiVpnHubOffline
+      expr: max by (network) (meraki_device_up{product="appliance"}) == 0 and on (network) (meraki_vpn_mode{mode="hub"} == 1)
+      for: 10m
+      labels: {severity: critical, team: infrastructure}
+      annotations:
+        summary: "Meraki VPN hub {{ $labels.network }} is offline"
+        description: "The Meraki MX acting as a VPN hub in {{ $labels.network }} has been offline for 10 minutes - the sites behind it have no VPN to HQ."
+    - alert: MerakiSiteOffline
+      expr: max by (network, name, model) (meraki_device_up{product="appliance"}) == 0 unless on (network) (meraki_vpn_mode{mode="hub"} == 1)
+      for: 15m
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "Site firewall {{ $labels.network }} ({{ $labels.name }}) is offline"
+        description: "The Meraki cloud has not heard from the MX at {{ $labels.network }} for 15 minutes - the site may have lost internet or power."
+    - alert: MerakiSiteVpnDown
+      expr: max by (peer_network) (meraki_vpn_peer_reachable{type="meraki"}) == 0
+      for: 15m
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "VPN to {{ $labels.peer_network }} is down"
+        description: "No Meraki site can reach {{ $labels.peer_network }} over AutoVPN for 15 minutes."
+    - alert: MerakiThirdPartyVpnDown
+      expr: meraki_vpn_peer_reachable{type="thirdparty"} == 0
+      for: 15m
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "VPN {{ $labels.network }} -> {{ $labels.peer_network }} is down"
+        description: "Third-party IPsec peer {{ $labels.peer_network }} ({{ $labels.peer_ip }}) on the {{ $labels.network }} MX is unreachable."
+    - alert: MerakiUplinkFailed
+      expr: max by (network, interface) (meraki_uplink_up) == 0
+      for: 30m
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "{{ $labels.network }} internet line {{ $labels.interface }} is down"
+        description: "Meraki reports uplink {{ $labels.interface }} at {{ $labels.network }} failed or not connected for 30 minutes. If it's a backup line the site is still up, but has no failover."
+    - alert: MerakiVpnPacketLoss
+      expr: max by (peer_network) (meraki_vpn_peer_loss_percent) > 5
+      for: 30m
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "VPN to {{ $labels.peer_network }} losing {{ $value | printf \"%.1f\" }}% of packets"
+        description: "Meraki AutoVPN packet loss to {{ $labels.peer_network }} has been over 5% for 30 minutes - users there will see slow or dropped connections."
+    - alert: MerakiCollectorStale
+      expr: time() - max(meraki_collector_last_run_timestamp) > 1800
+      for: 5m
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "Meraki collector hasn't run for 30 minutes"
+        description: "Check: kubectl -n monitoring get jobs -l cabi/collector=meraki ; kubectl -n monitoring logs job/<latest>"
+  - name: cabi.meraki-security
+    rules:
+    - alert: MerakiIntrusionNotBlocked
+      expr: sum by (network) (meraki_security_events_24h{type=~"(?i)ids.*",blocked="false",priority=~"high|medium"}) > 0
+      for: 5m
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "{{ $value }} high/medium intrusion alert(s) at {{ $labels.network }} were NOT blocked (24h)"
+        description: "The site MX logged them but let them through (IPS in detection mode, or the rule only alerts). See SOC > Network threats > Latest IPS and malware events, and the Meraki dashboard Security center."
+    - alert: MerakiMalwareDetected
+      expr: sum by (network, blocked) (meraki_security_events_24h{disposition=~"(?i)malicious"}) > 0
+      for: 5m
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "Malware detected at {{ $labels.network }} ({{ $value }} file(s), blocked: {{ $labels.blocked }})"
+        description: "The MX malware scanning (AMP) flagged a malicious file in the last 24 hours. Find the client in SOC > Network threats and check the device with Trend / Defender."
+    - alert: MerakiIpsNotPreventing
+      expr: max by (network, mode) (meraki_ips_mode) < 1
+      for: 1h
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "IPS at {{ $labels.network }} is '{{ $labels.mode }}' - attacks are not being stopped"
+        description: "Meraki dashboard > Security & SD-WAN > Threat protection: set Intrusion detection and prevention mode to Prevention."
+    - alert: MerakiMalwareProtectionOff
+      expr: max by (network) (meraki_malware_protection) == 0
+      for: 1h
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "Malware scanning is off at {{ $labels.network }}"
+        description: "Meraki dashboard > Security & SD-WAN > Threat protection: enable Advanced Malware Protection (needs the Advanced Security licence)."
+    - alert: MerakiNewInternetExposure
+      expr: (max by (network, kind, name, public, lan, allowed) (meraki_inbound_exposure) unless max by (network, kind, name, public, lan, allowed) (meraki_inbound_exposure offset 1h)) and on () (count(meraki_inbound_exposure offset 1h) > 0)
+      for: 5m
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "New inbound rule at {{ $labels.network }}: {{ $labels.kind }} {{ $labels.public }} -> {{ $labels.lan }} (from {{ $labels.allowed }})"
+        description: "A port forward or 1:1 NAT rule was added or changed on the site MX in the last hour. Check who made it: SOC > Network threats > Meraki dashboard changes."
+    - alert: MerakiAdminWithout2FA
+      expr: max(meraki_admins_without_2fa) > 0
+      for: 1h
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "{{ $value }} Meraki dashboard admin(s) without two-factor sign-in"
+        description: "These accounts can change every site firewall. Enforce 2FA in Meraki Organization > Settings, and remove admins who no longer need access."
+    - alert: MerakiLicenceExpiring
+      expr: (min(meraki_license_expiry_timestamp) - time()) / 86400 < 60
+      for: 1h
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "Meraki licence expires in {{ $value | printf \"%.0f\" }} days"
+        description: "When it lapses the MX firewalls stop passing traffic. Renew via the Meraki reseller."

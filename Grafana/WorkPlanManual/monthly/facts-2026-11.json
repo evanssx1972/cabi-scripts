@@ -1,0 +1,549 @@
+{
+  "month_summarised": "November 2026",
+  "month_key": "2026-11",
+  "period": {
+    "from": "2026-11-01",
+    "to": "2026-11-30"
+  },
+  "look_ahead_month": "December 2026",
+  "generated": "2026-12-01T13:16:50",
+  "notes": [],
+  "workbook_saved": "2026-11-18T11:11:53",
+  "work_plan": {
+    "scope": "Planner tasks assigned to the core IT Operations team",
+    "completed_in_month": 38,
+    "completed_by_person": {
+      "Steve Evans": 16,
+      "Shawn Steele": 5,
+      "Jamie Brown": 13,
+      "Kieran Duffy": 11,
+      "Manu Sharma": 6,
+      "Edward Robinson": 4
+    },
+    "completed_examples": [
+      {
+        "task": "W048 SciDev Libra AntiSpam Implementation 2026 Q2",
+        "who": "Kieran Duffy, Jamie Brown, Steve Evans, Brandon Smith",
+        "completed": "2026-11-17"
+      },
+      {
+        "task": "W218 Decommission Windows 10 Virtual Machines",
+        "who": "Kieran Duffy",
+        "completed": "2026-11-17"
+      },
+      {
+        "task": "W219 Activate Machines running Windows 11 Pro to Enterprise",
+        "who": "Kieran Duffy",
+        "completed": "2026-11-17"
+      },
+      {
+        "task": "W123 Mentoring and learning plan for Kieran",
+        "who": "Jamie Brown, Kieran Duffy",
+        "completed": "2026-11-17"
+      },
+      {
+        "task": "W049 Redesign the security training modules",
+        "who": "Jamie Brown, Kieran Duffy",
+        "completed": "2026-11-17"
+      },
+      {
+        "task": "W187 Investigate Opening Let's Encrypt Validation Traffic to Kubernetes Environment Through FortiGate Firewall",
+        "who": "Steve Evans, Shawn Steele",
+        "completed": "2026-11-17"
+      },
+      {
+        "task": "W326 Agree the AppDS statement of work for the 2027 Kubernetes engagement (about 17 days, £17,000)",
+        "who": "Steve Evans, Edward Robinson",
+        "completed": "2026-11-17"
+      },
+      {
+        "task": "W109 Fast-track decisions on the 9 contracts past their decision point (Proxyclick notice by 20 Dec)",
+        "who": "Steve Evans",
+        "completed": "2026-11-17"
+      },
+      {
+        "task": "W002 AKS Remediation Investigations",
+        "who": "Steve Evans",
+        "completed": "2026-11-17"
+      },
+      {
+        "task": "W046 Document the movers and leavers access review",
+        "who": "Jamie Brown, Kieran Duffy",
+        "completed": "2026-11-17"
+      },
+      {
+        "task": "W052 SOC upskilling across regions",
+        "who": "Jamie Brown, Kieran Duffy",
+        "completed": "2026-11-17"
+      },
+      {
+        "task": "W026 Migrate Legacy SCv3020 Volumes to Dell PowerVault ME5224",
+        "who": "Steve Evans",
+        "completed": "2026-11-17"
+      },
+      {
+        "task": "W263 Go-live: confirm the three lapsed renewals (Cyber Essentials, UptimeRobot, Trend Micro)",
+        "who": "Jamie Brown, Edward Robinson",
+        "completed": "2026-11-17"
+      },
+      {
+        "task": "W255 Demand triage, Q4 2026: decide on new business requests",
+        "who": "Steve Evans",
+        "completed": "2026-11-17"
+      },
+      {
+        "task": "W005 Check AKS backups",
+        "who": "Manu Sharma, Steve Evans",
+        "completed": "2026-11-17"
+      }
+    ],
+    "created_in_month": 31,
+    "open_now": 332,
+    "in_progress_now": 21,
+    "blocked_now": [
+      {
+        "task": "W374 Review good practice on passwords",
+        "who": "Jamie Brown",
+        "due": "2026-11-30"
+      },
+      {
+        "task": "W017 Deploy Windows 11 25H2 to 240 Windows 11 23H2 Devices via Heimdal",
+        "who": "Kieran Duffy, Jamie Brown, Manu Sharma",
+        "due": "2026-11-09"
+      },
+      {
+        "task": "W193 Malaysia VC Room-1 Yealink device setup",
+        "who": "Manu Sharma",
+        "due": "2026-11-30"
+      },
+      {
+        "task": "W223 Cyber Essentials Part 2",
+        "who": "Jamie Brown, Kieran Duffy",
+        "due": "2027-06-30"
+      }
+    ],
+    "overdue_now_count": 30,
+    "overdue_now": [
+      {
+        "task": "W244 Review Network Single Points of Failure",
+        "who": "Shawn Steele",
+        "due": "2026-10-30",
+        "days_overdue": 32
+      },
+      {
+        "task": "W262 Go-live: confirm the owner and owning team for all 29 catalogue services",
+        "who": "Steve Evans",
+        "due": "2026-11-06",
+        "days_overdue": 25
+      },
+      {
+        "task": "W017 Deploy Windows 11 25H2 to 240 Windows 11 23H2 Devices via Heimdal",
+        "who": "Kieran Duffy, Jamie Brown, Manu Sharma",
+        "due": "2026-11-09",
+        "days_overdue": 22
+      },
+      {
+        "task": "W381 On-prem K8s: disable the old ingress-nginx admission webhook (U02)",
+        "who": "Steve Evans",
+        "due": "2026-11-11",
+        "days_overdue": 20
+      },
+      {
+        "task": "W274 Bring build agent chart and image in-house",
+        "who": "Steve Evans",
+        "due": "2026-11-13",
+        "days_overdue": 18
+      },
+      {
+        "task": "W214 Plan for the Implementation of Intune MDM",
+        "who": "Jamie Brown, Kieran Duffy",
+        "due": "2026-11-18",
+        "days_overdue": 13
+      },
+      {
+        "task": "W383 On-prem K8s: security updates and reboot master-03, node-09 and others pending (U11)",
+        "who": "Shawn Steele",
+        "due": "2026-11-25",
+        "days_overdue": 6
+      },
+      {
+        "task": "W253 Matomo contract - check with Derek and Amy Potter",
+        "who": "Edward Robinson, Derek Tapp",
+        "due": "2026-11-27",
+        "days_overdue": 4
+      },
+      {
+        "task": "W216 OneTrust contract - check with Derek",
+        "who": "Edward Robinson, Derek Tapp",
+        "due": "2026-11-27",
+        "days_overdue": 4
+      },
+      {
+        "task": "W217 Pilot Just in Time Access in Entra ID",
+        "who": "Jamie Brown",
+        "due": "2026-11-27",
+        "days_overdue": 4
+      },
+      {
+        "task": "W024 Test Dell ME5224 Volume Copy Restore Procedure",
+        "who": "Shawn Steele, Manu Sharma, Steve Evans",
+        "due": "2026-11-27",
+        "days_overdue": 4
+      },
+      {
+        "task": "W245 Implement Out-of-Band Network Management Solution Using ADSL Backup Connection",
+        "who": "Shawn Steele, Kieran Duffy",
+        "due": "2026-11-27",
+        "days_overdue": 4
+      },
+      {
+        "task": "W261 Go-live: agree the up-front decisions (contracts source of truth, edit rights, budget columns, service level sign-off)",
+        "who": "Steve Evans, Edward Robinson",
+        "due": "2026-11-27",
+        "days_overdue": 4
+      },
+      {
+        "task": "W264 Go-live: draft Tier 1 service levels (RTO, RPO, support hours) and send to business owners",
+        "who": "Steve Evans",
+        "due": "2026-11-27",
+        "days_overdue": 4
+      },
+      {
+        "task": "W267 Go-live: roadmap dates confirmed, items linked to W numbers, funding view updated",
+        "who": "Steve Evans, Edward Robinson",
+        "due": "2026-11-27",
+        "days_overdue": 4
+      }
+    ],
+    "due_next_month_count": 23,
+    "due_next_month": [
+      {
+        "task": "W398 Create Grafana Monitoring Dashboards for Active Directory and Exchange Server Health",
+        "who": "Shawn Steele",
+        "due": "2026-12-04"
+      },
+      {
+        "task": "W044 Review External DNS for Redundant Entries",
+        "who": "Kieran Duffy, Jamie Brown, Shawn Steele, Steve Evans",
+        "due": "2026-12-04"
+      },
+      {
+        "task": "W221 Retire LIMS Servers",
+        "who": "Jamie Brown, Kieran Duffy",
+        "due": "2026-12-04"
+      },
+      {
+        "task": "W010 K8s Certificate Renewal",
+        "who": "Steve Evans",
+        "due": "2026-12-07"
+      },
+      {
+        "task": "W384 On-prem K8s: rotate the build-agent token before it expires on 10 Jan 2027 (U09)",
+        "who": "Steve Evans",
+        "due": "2026-12-08"
+      },
+      {
+        "task": "W400 Update Information Security Policies",
+        "who": "Jamie Brown",
+        "due": "2026-12-11"
+      },
+      {
+        "task": "W361 Renewals data refresh, Q4 2026: paste the latest budget extract into Budget copy, update renewal dates from Freshservice, add new lines",
+        "who": "Steve Evans, Edward Robinson",
+        "due": "2026-12-11"
+      },
+      {
+        "task": "W283 On-prem K8s: F5 NGINX ingress migration and removal of the old ingress-nginx (F01-F03, AppDS)",
+        "who": "Shawn Steele",
+        "due": "2026-12-16"
+      },
+      {
+        "task": "W130 Monthly patch compliance review (Heimdal), Q4 2026",
+        "who": "Kieran Duffy, Manu Sharma",
+        "due": "2026-12-18"
+      },
+      {
+        "task": "W028 Confirm the 15 probably-retired assets and remove them from the lifecycle register",
+        "who": "Manu Sharma",
+        "due": "2026-12-18"
+      },
+      {
+        "task": "W078 Tabletop exercise (cyber plan Q4 2026)",
+        "who": "Jamie Brown, Kieran Duffy",
+        "due": "2026-12-18"
+      },
+      {
+        "task": "W156 Monthly renewals schedule check, Q4 2026",
+        "who": "Jamie Brown, Edward Robinson, Steve Evans",
+        "due": "2026-12-18"
+      },
+      {
+        "task": "W110 Quarterly renewals review, Q4 2026",
+        "who": "Jamie Brown, Edward Robinson, Steve Evans",
+        "due": "2026-12-18"
+      },
+      {
+        "task": "W158 Service catalogue review, Q4 2026",
+        "who": "Jamie Brown, Edward Robinson, Steve Evans",
+        "due": "2026-12-18"
+      },
+      {
+        "task": "W159 Quarterly management review, Q4 2026: budget, spend, capacity and work plan re-baseline",
+        "who": "Steve Evans, Edward Robinson",
+        "due": "2026-12-18"
+      },
+      {
+        "task": "W266 Go-live: reconcile the catalogue Hardware tab with the lifecycle catalogue",
+        "who": "Steve Evans, Manu Sharma",
+        "due": "2026-12-18"
+      },
+      {
+        "task": "W272 Go-live: send the Proxyclick cancellation notice before 20 December",
+        "who": "Steve Evans, Edward Robinson",
+        "due": "2026-12-18"
+      },
+      {
+        "task": "W273 Go-live: publish catalogue version 1.0 and brief the team on the change log",
+        "who": "Steve Evans, Edward Robinson",
+        "due": "2026-12-18"
+      },
+      {
+        "task": "W340 Quarterly operations review, Q4 2026: renewals, service catalogue, roadmap, demand and capacity (one meeting, one pack)",
+        "who": "Jamie Brown, Edward Robinson, Steve Evans",
+        "due": "2026-12-18"
+      },
+      {
+        "task": "W222 Enable FortiGate Deep Packet Inspection (DPI) for Egham & HQ",
+        "who": "Jamie Brown, Shawn Steele",
+        "due": "2026-12-23"
+      }
+    ]
+  },
+  "capacity": {
+    "quarter": "2026 Q4",
+    "note": "planned days of work as % of available days; over 100% = over-committed",
+    "people": [
+      {
+        "person": "Kieran Duffy",
+        "planned_days": 27.2,
+        "available_days": 12.7,
+        "utilisation_pct": 214
+      },
+      {
+        "person": "Shawn Steele",
+        "planned_days": 32.7,
+        "available_days": 16.9,
+        "utilisation_pct": 193
+      },
+      {
+        "person": "Steve Evans",
+        "planned_days": 36.3,
+        "available_days": 19.0,
+        "utilisation_pct": 191
+      },
+      {
+        "person": "Ed Robinson",
+        "planned_days": 9.2,
+        "available_days": 6.3,
+        "utilisation_pct": 145
+      },
+      {
+        "person": "Jamie Brown",
+        "planned_days": 26.5,
+        "available_days": 19.0,
+        "utilisation_pct": 139
+      },
+      {
+        "person": "Manu Sharma",
+        "planned_days": 17.8,
+        "available_days": 14.8,
+        "utilisation_pct": 120
+      }
+    ]
+  },
+  "change_requests": {
+    "raised_in_month": 27,
+    "closed_in_month": 18,
+    "open_now": 38,
+    "open_start_date_passed_not_started": 26,
+    "planned_next_month": [
+      {
+        "change": "CHN-403",
+        "subject": "W384 On-prem K8s: rotate the build-agent token before it expires on 10 Jan 2027 (U09)",
+        "who": "Steve Evans",
+        "start": "2026-12-07"
+      }
+    ]
+  },
+  "maintenance_next_month": [
+    {
+      "ref": "MC-010",
+      "title": "Plan the Server 2016 upgrades (20 servers)",
+      "system": "Windows servers",
+      "start": "2026-11-02",
+      "end": "2026-12-31",
+      "impact": "None",
+      "owner": "Shawn Steele",
+      "status": "In progress"
+    },
+    {
+      "ref": "MC-012",
+      "title": "Replace or upgrade 8 Windows 10 PCs and 4 out-of-support Windows 11 Pro laptops",
+      "system": "Laptops & desktops",
+      "start": "2026-11-09",
+      "end": "2027-01-29",
+      "impact": "Users - change to how people work",
+      "owner": "Manu Sharma",
+      "status": "Planned"
+    },
+    {
+      "ref": "MC-014",
+      "title": "F5 NGINX ingress migration and removal of the old ingress-nginx (F01-F03)",
+      "system": "On-prem Kubernetes",
+      "start": "2026-11-11",
+      "end": "2026-12-16",
+      "impact": "Low - brief disruption possible",
+      "owner": "AppDS (consultancy partner)",
+      "status": "In progress"
+    },
+    {
+      "ref": "MC-018",
+      "title": "Tabletop exercise (cyber plan Q4 2026)",
+      "system": "Security operations",
+      "start": "2026-11-16",
+      "end": "2026-12-18",
+      "impact": "None",
+      "owner": "Jamie Brown",
+      "status": "In progress"
+    },
+    {
+      "ref": "MC-022",
+      "title": "Set up domain and SSL certificate expiry monitoring",
+      "system": "Certificates & DNS",
+      "start": "2026-12-01",
+      "end": "2027-01-29",
+      "impact": "None",
+      "owner": "Kieran Duffy",
+      "status": "Planned"
+    },
+    {
+      "ref": "MC-023",
+      "title": "Check whether the last Exchange server can be removed (all mailboxes in Exchange Online, recipients managed with the Exchange management tools)",
+      "system": "Exchange",
+      "start": "2026-12-01",
+      "end": "2027-01-15",
+      "impact": "None",
+      "owner": "Shawn Steele",
+      "status": "Planned"
+    },
+    {
+      "ref": "MC-024",
+      "title": "Upgrade Exchange 2016 to Exchange Server Subscription Edition",
+      "system": "Exchange",
+      "start": "2026-12-01",
+      "end": "2027-03-31",
+      "impact": "Outage - planned downtime",
+      "owner": "Shawn Steele",
+      "status": "Planned"
+    },
+    {
+      "ref": "MC-025",
+      "title": "Wildcard SSL certificate expires",
+      "system": "Certificates & DNS",
+      "start": "2026-12-07",
+      "end": "2026-12-07",
+      "impact": "None",
+      "owner": "Steve Evans",
+      "status": "Milestone"
+    },
+    {
+      "ref": "MC-026",
+      "title": "Enable FortiGate Deep Packet Inspection (DPI) for Egham & HQ",
+      "system": "Network & firewalls",
+      "start": "2026-12-07",
+      "end": "2026-12-23",
+      "impact": "Low - brief disruption possible",
+      "owner": "Jamie Brown",
+      "status": "Planned"
+    },
+    {
+      "ref": "MC-027",
+      "title": "Renew Kubernetes certificates",
+      "system": "On-prem Kubernetes",
+      "start": "2026-12-07",
+      "end": "2026-12-07",
+      "impact": "None",
+      "owner": "Steve Evans",
+      "status": "Planned"
+    },
+    {
+      "ref": "MC-028",
+      "title": "Rotate the build-agent token (U09)",
+      "system": "On-prem Kubernetes",
+      "start": "2026-12-07",
+      "end": "2026-12-08",
+      "impact": "Low - brief disruption possible",
+      "owner": "Steve Evans",
+      "status": "Planned"
+    },
+    {
+      "ref": "MC-029",
+      "title": "Upgrade keepalived on the masters (U15)",
+      "system": "On-prem Kubernetes",
+      "start": "2026-12-08",
+      "end": "2026-12-08",
+      "impact": "Low - brief disruption possible",
+      "owner": "Shawn Steele",
+      "status": "Planned"
+    },
+    {
+      "ref": "MC-030",
+      "title": "Windows server patching (Heimdal) - Dec 2026",
+      "system": "Windows servers",
+      "start": "2026-12-09",
+      "end": "2026-12-15",
+      "impact": "Low - brief disruption possible",
+      "owner": "Manu Sharma",
+      "status": "To confirm"
+    },
+    {
+      "ref": "MC-031",
+      "title": "Logpoint SIEM contract ends",
+      "system": "Security operations",
+      "start": "2026-12-14",
+      "end": "2026-12-14",
+      "impact": "None",
+      "owner": "Steve Evans",
+      "status": "Milestone"
+    },
+    {
+      "ref": "MC-032",
+      "title": "AKS node image upgrade (manual) - Dec 2026",
+      "system": "AKS (Azure Kubernetes)",
+      "start": "2026-12-15",
+      "end": "2026-12-15",
+      "impact": "Low - brief disruption possible",
+      "owner": "Manu Sharma",
+      "status": "To confirm"
+    },
+    {
+      "ref": "MC-033",
+      "title": "On-prem Kubernetes OS patching - Dec 2026",
+      "system": "On-prem Kubernetes",
+      "start": "2026-12-15",
+      "end": "2026-12-16",
+      "impact": "Low - brief disruption possible",
+      "owner": "Manu Sharma",
+      "status": "To confirm"
+    }
+  ],
+  "maintenance_calendar_saved": "2026-11-11T11:54:07",
+  "helpdesk": {
+    "ok": true,
+    "raised_in_month": 283,
+    "resolved_or_closed_in_month": 368,
+    "resolved_note": "approximate: tickets now Resolved/Closed whose last update fell in the month",
+    "open_now": 166,
+    "open_past_due_now": 109
+  }
+}

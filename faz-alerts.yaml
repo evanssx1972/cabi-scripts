@@ -1,0 +1,35 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-faz-alerts
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+    - name: cabi.fortianalyzer
+      rules:
+        - alert: FazCriticalAlert
+          expr: sum(faz_alerts_15m{severity="critical"}) > 0
+          for: 1m
+          labels: {severity: warning, team: security}
+          annotations:
+            summary: "{{ $value }} critical FortiAnalyzer alert(s) in the last 15 minutes"
+            description: "See the FortiAnalyzer dashboard (/d/cabi-fortianalyzer) or Incidents & Alerts on https://HQ-FAZ1.cabi.org."
+        - alert: FazHighAlertSpike
+          # critical+high alerts today are more than 3x the 7-day daily average (and at least 10)
+          expr: |
+            sum(faz_alerts_24h{severity=~"critical|high"}) > 10
+            and sum(faz_alerts_24h{severity=~"critical|high"}) > 3 * sum(faz_alerts_7d{severity=~"critical|high"}) / 7
+          for: 30m
+          labels: {severity: warning, team: security}
+          annotations:
+            summary: "Unusually many critical/high FortiAnalyzer alerts: {{ $value }} in 24 hours"
+            description: "More than three times the normal daily level. Check the top endpoints and event handlers on /d/cabi-fortianalyzer."
+        - alert: FazCollectorDown
+          expr: time() - max(faz_collector_last_run_timestamp) > 2700 or max(faz_up) == 0
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: "Grafana is not getting FortiAnalyzer data"
+            description: "Check the latest faz-collector job log. Common causes: the svc-grafana API key was regenerated, or the pod's node IP is not in the API admin's trusted hosts."

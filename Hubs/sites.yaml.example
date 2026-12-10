@@ -1,0 +1,151 @@
+# CABI sites for the world map (Service Health hub > World map). From "CABI Global Sites" (CABIIT- REV 1, 28/10/2025).
+# After a change:  python3 worldmap.py --check   then   python3 worldmap.py --apply
+#
+# Per site:
+#   ip       public WAN IP of the site's firewall. Used to find the site's Meraki MX (meraki: auto) or its IPsec tunnel on
+#            the HQ / Silwood FortiGates (vpn: auto).
+#   meraki   the site's Cisco Meraki network name as in the Meraki dashboard (or auto = the MX whose public IP is ip). Adds two checks - "Meraki MX online" and "VPN to HQ (Meraki)" (as the HQ hub sees it) -
+#            and the site's VPN latency and loss. meraki_role: hub = the HQ hub itself (MX online check only).
+#   link     circuit speed shown in the tooltip and table.
+#   checks   decide the colour: green = all OK, amber = some failing, red = all failing,
+#            grey = no check returns data yet ("Not monitored yet").
+#            A check is   vpn: auto   (the tunnel whose remote gateway is ip)
+#                  or   vpn: <tunnel name or regex>
+#                  or   uptimerobot: <monitor name regex>
+#                  or   promql: <query returning 1 = OK, 0 = not OK>
+#   lat/lon  city-level. China IPP is nudged off China CAAS (both Beijing) so the dots don't sit on top of each other.
+sites:
+  - name: Wallingford HQ
+    region: UK
+    lat: 51.60
+    lon: -1.12
+    link: 1 Gbps (BT + Vodafone)
+    subnets: [10.10.1.0/24, 10.10.2.0/24, 10.10.3.0/24, 10.10.4.0/24, 10.10.5.0/24, 10.10.6.0/24, 10.10.7.0/24, 10.10.8.0/24,
+              10.10.11.0/24, 10.10.12.0/24, 10.10.13.0/24, 10.10.20.0/23, 10.10.25.0/24, 192.168.130.0/24, 192.168.131.0/24]
+    checks:
+      - name: Internet circuits
+        promql: 'min(fortigate_switch_port_up{job="fortigate",switch=~"H-426E|G-426E",port="port16"})'   # BT (H-426E p16) + Vodafone (G-426E p16)
+      - name: HQ FortiGate
+        promql: 'max(fortigate_up{job="fortigate",site="HQ"})'
+    meraki: "CABI - Wallingford"   # the HQ Meraki VPN hub, MX80 86.12.136.197 (MX online check only)
+    meraki_role: hub
+
+  - name: Silwood Park
+    region: UK
+    lat: 51.41
+    lon: -0.64
+    ip: 185.255.108.34
+    link: 1 Gbps
+    subnets: [10.11.0.0/24]
+    checks:
+      - {name: VPN to HQ, vpn: SILWOOD}
+      - name: Silwood FortiGate
+        promql: 'max(fortigate_up{job="fortigate",site="Silwood"})'
+
+  - name: iOmart (UK)
+    region: UK
+    lat: 51.52        # data centre - adjust to the iOmart site CABI's VMs are in
+    lon: -0.72
+    ip: 62.128.221.171      # tunnel remote on the FortiGates (diagram says 162.120.187.17)
+    link: 1 Gbps
+    subnets: [172.20.0.0/24]
+    checks:
+      - {name: VPN to HQ, vpn: VPN iOmart NSX}
+
+  - name: Netherlands
+    region: Europe
+    lat: 52.37
+    lon: 4.90
+    link: ""
+    subnets: [10.82.1.0/24]
+    checks:
+      - {name: VPN, vpn: WIRE-S2S-Azure}   # Azure site-to-site VPN
+
+  - name: Switzerland
+    region: Europe
+    lat: 47.36        # Delémont
+    lon: 7.34
+    ip: 212.243.2.178
+    link: 200 Mbps
+    subnets: [192.168.20.0/24]
+    meraki: "CABI - Delemont"
+
+  - name: Kenya
+    region: Africa
+    lat: -1.29        # Nairobi
+    lon: 36.82
+    ip: 197.248.139.210
+    link: 200 Mbps
+    subnets: [192.168.16.0/24, 192.168.163.0/24, 192.168.17.0/24, 192.168.18.0/24]
+    meraki: "CABI - Kenya"
+
+  - name: Ghana
+    region: Africa
+    lat: 5.60         # Accra
+    lon: -0.19
+    ip: 41.204.51.74
+    link: 6 Mbps
+    subnets: [192.168.0.0/24, 192.168.29.0/24]
+    meraki: "CABI - Ghana"
+
+  - name: Zambia
+    region: Africa
+    lat: -15.39       # Lusaka
+    lon: 28.32
+    ip: 41.173.245.38          # Meraki (diagram: 41.60.183.134)
+    link: 10 Mbps
+    subnets: [192.168.52.0/24, 192.168.63.0/24]
+    meraki: "CABI - Zambia"
+
+  - name: Uganda
+    region: Africa
+    lat: 0.35         # Kampala - not on the Global Sites diagram, found in Meraki
+    lon: 32.58
+    ip: 41.84.198.170
+    link: ""
+    subnets: []
+    meraki: "CABI - Uganda"
+
+  - name: India
+    region: Asia
+    lat: 28.61        # New Delhi
+    lon: 77.21
+    ip: 122.186.84.102
+    link: 100 Mbps
+    subnets: [172.16.31.0/24, 192.168.145.0/24, 192.168.23.0/24, 192.168.24.0/24]
+    meraki: "CABI - India"
+
+  - name: Pakistan
+    region: Asia
+    lat: 33.60        # Rawalpindi
+    lon: 73.05
+    ip: 203.82.54.10
+    link: 40 Mbps
+    subnets: [192.168.22.0/24]
+    meraki: "CABI - Pakistan"
+
+  - name: Malaysia
+    region: Asia
+    lat: 2.99         # Serdang
+    lon: 101.70
+    ip: 175.143.107.245
+    link: 60 Mbps
+    subnets: [192.168.21.0/24]
+    meraki: "CABI - Malaysia"
+
+  - name: China (CAAS)
+    region: Asia
+    lat: 39.96        # Beijing
+    lon: 116.32
+    ip: 124.17.34.107          # Meraki Z1 (diagram: 111.203.22.77)
+    link: ""
+    subnets: [192.168.28.0/24]
+    meraki: "CABI - China CAAS"
+
+  - name: China (IPP)
+    region: Asia
+    lat: 40.60        # Beijing - nudged north so it doesn't hide China (CAAS)
+    lon: 116.90
+    link: ""
+    subnets: [192.168.27.0/24]
+    meraki: "CABI - China IPP"   # Meraki network has no MX in it - shows grey (not monitored) until it has one

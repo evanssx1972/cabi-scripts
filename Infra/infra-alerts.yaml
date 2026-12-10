@@ -1,0 +1,90 @@
+# Infrastructure alerts (replaces WhatsUp Gold alerting). kubectl apply -f infra-alerts.yaml  (install-infra.sh --alerts)
+# Data: infra:* recording rules in infra-rules.yaml (generated from infra-devices.csv).
+# Severity: critical = emailed straight away · warning = warnings digest · info = dashboard / NOC wall / morning digest only.
+#   site gateway down                      -> InfraSiteDown (critical, 3 min)
+#   device criticality=critical            -> InfraDeviceDown (critical, 3 min)
+#   device criticality=standard            -> InfraDeviceDown (warning, 5 min)
+#   device criticality=info (APs, iDRACs)  -> InfraDeviceDown (info, 10 min)
+#   a web/DNS/TCP check fails but the device still pings -> InfraCheckFailing (warning, 5 min)
+#   a Windows service monitor fails -> no Infra alert: WindowsCriticalServiceStopped (windows-alerts.yaml) already covers it
+# Devices behind a site gateway that is down are NOT alerted separately (the "unless on (site)" lines): one alert per site outage.
+# Devices with alerts=no in the CSV (maintenance, known noisy) never alert; a gateway with alerts=no silences its whole site (Zambia). For a patch window use a silence in Alertmanager.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-infra-alerts
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+    - name: cabi.infra.alerts
+      rules:
+        - alert: InfraSiteDown
+          # sites whose gateway has alerts=no in the CSV (Zambia: daily power cuts) are dashboard only
+          expr: |-
+            infra:site_up == 0
+              unless on (site) infra:device_info{gateway="yes", alerts="no"}
+          for: 3m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.site }}: the site gateway is not answering - the whole site is unreachable"
+            description: "Every device at {{ $labels.site }} is muted until the gateway is back. Check the site's internet link and VPN (Meraki dashboard / FortiGate > IPsec). /d/cabi-hub-noc?dtab=infrastructure"
+        - alert: InfraDeviceDown
+          expr: |-
+            infra:device_up{alerts="yes", criticality="critical", gateway="no"} == 0
+              unless on (site) (infra:site_up == 0)
+          for: 3m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.device }} ({{ $labels.type }}, {{ $labels.site }}) is down"
+            description: "It has not answered ping for 3 minutes. /d/cabi-hub-noc?dtab=infrastructure"
+        - alert: InfraDeviceDown
+          expr: |-
+            infra:device_up{alerts="yes", criticality="standard", gateway="no"} == 0
+              unless on (site) (infra:site_up == 0)
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.device }} ({{ $labels.type }}, {{ $labels.site }}) is down"
+            description: "It has not answered ping for 5 minutes. /d/cabi-hub-noc?dtab=infrastructure"
+        - alert: InfraDeviceDown
+          expr: |-
+            infra:device_up{alerts="yes", criticality="info", gateway="no"} == 0
+              unless on (site) (infra:site_up == 0)
+          for: 10m
+          labels:
+            severity: info
+          annotations:
+            summary: "{{ $labels.device }} ({{ $labels.type }}, {{ $labels.site }}) is down"
+            description: "Not emailed (access points and iDRACs are info only). /d/cabi-hub-noc?dtab=infrastructure"
+        - alert: InfraCheckFailing
+          expr: |-
+            infra:check_up{alerts="yes", check!~"icmp|meraki|fortiap|service"} == 0
+              and on (device) (infra:device_up == 1)
+              unless on (site) (infra:site_up == 0)
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.device }}: {{ $labels.check }} check failing ({{ $labels.instance }})"
+            description: "The device answers ping but the service doesn't respond. /d/cabi-hub-noc?dtab=infrastructure"
+        - alert: InfraManyDevicesDown
+          expr: count(infra:device_up{alerts="yes"} == 0 unless on (site) (infra:site_up == 0)) >= 10
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $value }} devices are down at the same time"
+            description: "Several devices dropping together usually means a switch, VLAN, hypervisor or storage problem rather than the devices themselves. /d/cabi-hub-noc?dtab=infrastructure"
+        - alert: InfraCollectorDown
+          expr: (sum(up{job="infra-icmp"}) or vector(0)) == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Infrastructure monitoring is blind: the infra-blackbox probes are not running"
+            description: "kubectl -n monitoring get pods -l app=infra-blackbox; kubectl -n monitoring get scrapeconfig | grep infra. While this fires no device-down alerts can fire."

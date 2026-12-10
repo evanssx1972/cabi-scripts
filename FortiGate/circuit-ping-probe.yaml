@@ -1,0 +1,21 @@
+# Pings the two HQ Virgin Media HSRP gateway VIPs every 30s via the existing blackbox exporter.
+# job="circuit-ping" (deliberately not "blackbox" so these don't count as websites on K8s Health / honeycomb).
+# Installed by install-circuit-ping.sh, which fills in the blackbox exporter address.
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: hq-internet-circuits
+  namespace: monitoring
+  labels: {release: prom-stack}
+spec:
+  jobName: circuit-ping
+  interval: 30s
+  scrapeTimeout: 10s
+  module: icmp
+  prober:
+    url: BLACKBOX_ADDRESS
+  targets:
+    staticConfig:
+      static:
+        - 86.12.136.193   # VIP1 Oxford / BT  CAL343151
+        - 86.12.136.225   # VIP2 Winnersh / Vodafone  CAL343156

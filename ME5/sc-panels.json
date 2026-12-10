@@ -1,0 +1,1307 @@
+[
+ {
+  "id": 1001,
+  "type": "row",
+  "title": "Storage - Dell Compellent SCv3020",
+  "collapsed": false,
+  "gridPos": {
+   "x": 0,
+   "y": 0,
+   "w": 24,
+   "h": 1
+  },
+  "panels": []
+ },
+ {
+  "id": 1002,
+  "type": "stat",
+  "title": "Space used",
+  "description": "Used share of the SCv3020's usable disk space (used / used + free). Amber 80%, red 90%. Dell warns at its own storage alert threshold too.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 0,
+   "y": 1,
+   "w": 4,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "100 * sc_space_bytes{job=\"compellent\",type=\"used\"} / ignoring(type) (sc_space_bytes{job=\"compellent\",type=\"used\"} + ignoring(type) sc_space_bytes{job=\"compellent\",type=\"free\"})",
+    "instant": false
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "percent",
+    "decimals": 0,
+    "noValue": "No data",
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "green",
+       "value": null
+      },
+      {
+       "color": "orange",
+       "value": 80
+      },
+      {
+       "color": "red",
+       "value": 90
+      }
+     ]
+    },
+    "mappings": []
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "area",
+   "textMode": "auto",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 1003,
+  "type": "stat",
+  "title": "Free",
+  "description": "Free disk space on the array.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 4,
+   "y": 1,
+   "w": 3,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "sc_space_bytes{job=\"compellent\",type=\"free\"}",
+    "instant": true
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "bytes",
+    "decimals": 1,
+    "noValue": "No data",
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "red",
+       "value": null
+      },
+      {
+       "color": "orange",
+       "value": 5000000000000.0
+      },
+      {
+       "color": "green",
+       "value": 15000000000000.0
+      }
+     ]
+    },
+    "mappings": []
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "none",
+   "textMode": "auto",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 1004,
+  "type": "stat",
+  "title": "Full in",
+  "description": "When the array will be full at the current growth rate: Dell Storage Manager's own estimate when it has one, otherwise worked out here from the last 3 days of growth. Red under 30 days, amber under 90. 'Not growing' = usage flat or falling.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 7,
+   "y": 1,
+   "w": 3,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "(min(sc_disk_folder_estimated_full_timestamp{job=\"compellent\"} > 0) - time()) or (max(sc_space_bytes{job=\"compellent\",type=\"free\"}) / (max(deriv(sc_space_bytes{job=\"compellent\",type=\"used\"}[3d])) > 0)) or vector(1e12)",
+    "instant": true
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "dtdurations",
+    "decimals": 0,
+    "noValue": "Not growing",
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "red",
+       "value": null
+      },
+      {
+       "color": "orange",
+       "value": 2592000
+      },
+      {
+       "color": "green",
+       "value": 7776000
+      }
+     ]
+    },
+    "mappings": [
+     {
+      "type": "range",
+      "options": {
+       "from": 900000000000.0,
+       "to": null,
+       "result": {
+        "text": "Not growing",
+        "color": "green",
+        "index": 0
+       }
+      }
+     }
+    ]
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "none",
+   "textMode": "auto",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 1005,
+  "type": "stat",
+  "title": "Snapshot data",
+  "description": "Space held by snapshots (replays) across all volumes.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 10,
+   "y": 1,
+   "w": 3,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "sum(sc_volume_replay_bytes{job=\"compellent\"})",
+    "instant": true
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "bytes",
+    "decimals": 1,
+    "noValue": "No data",
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "blue",
+       "value": null
+      }
+     ]
+    },
+    "mappings": []
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "none",
+   "textMode": "auto",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 1006,
+  "type": "stat",
+  "title": "Oldest snapshot",
+  "description": "Age of the oldest snapshot on any volume. Amber 7 days, red 30.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 13,
+   "y": 1,
+   "w": 3,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "time() - min(sc_volume_oldest_replay_timestamp{job=\"compellent\"} > 0)",
+    "instant": true
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "dtdurations",
+    "decimals": 0,
+    "noValue": "No data",
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "green",
+       "value": null
+      },
+      {
+       "color": "orange",
+       "value": 604800
+      },
+      {
+       "color": "red",
+       "value": 2592000
+      }
+     ]
+    },
+    "mappings": []
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "none",
+   "textMode": "auto",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 1007,
+  "type": "stat",
+  "title": "Controllers up",
+  "description": "Controllers reporting Up (2 expected).",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 16,
+   "y": 1,
+   "w": 3,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "sum(sc_controller_up{job=\"compellent\"})",
+    "instant": true
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "none",
+    "decimals": 0,
+    "noValue": "No data",
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "red",
+       "value": null
+      },
+      {
+       "color": "orange",
+       "value": 1
+      },
+      {
+       "color": "green",
+       "value": 2
+      }
+     ]
+    },
+    "mappings": []
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "none",
+   "textMode": "auto",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 1008,
+  "type": "stat",
+  "title": "Unhealthy disks",
+  "description": "Disks Dell reports as unhealthy.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 19,
+   "y": 1,
+   "w": 2,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "sum(sc_disk_folder_unhealthy_disks{job=\"compellent\"})",
+    "instant": true
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "none",
+    "decimals": 0,
+    "noValue": "No data",
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "green",
+       "value": null
+      },
+      {
+       "color": "red",
+       "value": 1
+      }
+     ]
+    },
+    "mappings": []
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "none",
+   "textMode": "auto",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 1009,
+  "type": "stat",
+  "title": "Status",
+  "description": "Storage Center status from Dell Storage Manager (and whether the collector got data).",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 21,
+   "y": 1,
+   "w": 3,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "min(sc_status{job=\"compellent\"}) * min(sc_up{job=\"compellent\"})",
+    "instant": true
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "none",
+    "decimals": 0,
+    "noValue": "No data",
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "red",
+       "value": null
+      },
+      {
+       "color": "green",
+       "value": 1
+      }
+     ]
+    },
+    "mappings": [
+     {
+      "type": "value",
+      "options": {
+       "1": {
+        "text": "Up"
+       },
+       "0": {
+        "text": "Down / no data"
+       }
+      }
+     }
+    ]
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "none",
+   "textMode": "auto",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 1010,
+  "type": "timeseries",
+  "title": "Space used % over time",
+  "description": "Steady climbs are usually snapshots growing; jumps are big copies or new volumes.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 0,
+   "y": 5,
+   "w": 12,
+   "h": 8
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "100 * sc_space_bytes{job=\"compellent\",type=\"used\"} / ignoring(type) (sc_space_bytes{job=\"compellent\",type=\"used\"} + ignoring(type) sc_space_bytes{job=\"compellent\",type=\"free\"})",
+    "legendFormat": "used"
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "percent",
+    "custom": {
+     "fillOpacity": 8,
+     "lineWidth": 2,
+     "showPoints": "never",
+     "thresholdsStyle": {
+      "mode": "line"
+     }
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "transparent",
+       "value": null
+      },
+      {
+       "color": "orange",
+       "value": 80
+      },
+      {
+       "color": "red",
+       "value": 90
+      }
+     ]
+    }
+   },
+   "overrides": []
+  },
+  "options": {
+   "legend": {
+    "displayMode": "list",
+    "placement": "bottom"
+   },
+   "tooltip": {
+    "mode": "multi"
+   }
+  }
+ },
+ {
+  "id": 1011,
+  "type": "timeseries",
+  "title": "IOPS and throughput",
+  "description": "Whole-array IOPS (left) and bytes per second, most recent sample from Dell Storage Manager.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 12,
+   "y": 5,
+   "w": 12,
+   "h": 8
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "sc_iops{job=\"compellent\"}",
+    "legendFormat": "IOPS {{op}}"
+   },
+   {
+    "refId": "B",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "sc_bytes_per_second{job=\"compellent\"}",
+    "legendFormat": "throughput {{op}}"
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "short",
+    "custom": {
+     "fillOpacity": 8,
+     "lineWidth": 2,
+     "showPoints": "never"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "green",
+       "value": null
+      }
+     ]
+    }
+   },
+   "overrides": [
+    {
+     "matcher": {
+      "id": "byRegexp",
+      "options": "throughput.*"
+     },
+     "properties": [
+      {
+       "id": "unit",
+       "value": "Bps"
+      },
+      {
+       "id": "custom.axisPlacement",
+       "value": "right"
+      }
+     ]
+    }
+   ]
+  },
+  "options": {
+   "legend": {
+    "displayMode": "list",
+    "placement": "bottom"
+   },
+   "tooltip": {
+    "mode": "multi"
+   }
+  }
+ },
+ {
+  "id": 1012,
+  "type": "timeseries",
+  "title": "Latency by controller",
+  "description": "Average read/write latency at each controller (what the VMware hosts see). Amber line 10 ms, red 20 ms.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 0,
+   "y": 13,
+   "w": 12,
+   "h": 8
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "sc_controller_latency_seconds{job=\"compellent\"}",
+    "legendFormat": "{{controller}} {{op}}"
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "s",
+    "custom": {
+     "fillOpacity": 8,
+     "lineWidth": 2,
+     "showPoints": "never",
+     "thresholdsStyle": {
+      "mode": "line"
+     }
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "transparent",
+       "value": null
+      },
+      {
+       "color": "orange",
+       "value": 0.01
+      },
+      {
+       "color": "red",
+       "value": 0.02
+      }
+     ]
+    }
+   },
+   "overrides": []
+  },
+  "options": {
+   "legend": {
+    "displayMode": "list",
+    "placement": "bottom"
+   },
+   "tooltip": {
+    "mode": "multi"
+   }
+  }
+ },
+ {
+  "id": 1013,
+  "type": "timeseries",
+  "title": "Snapshot space by volume (top 5)",
+  "description": "The volumes whose snapshots take the most space.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 12,
+   "y": 13,
+   "w": 12,
+   "h": 8
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "topk(5, sc_volume_replay_bytes{job=\"compellent\"})",
+    "legendFormat": "{{volume}}"
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "bytes",
+    "custom": {
+     "fillOpacity": 8,
+     "lineWidth": 2,
+     "showPoints": "never"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "green",
+       "value": null
+      }
+     ]
+    }
+   },
+   "overrides": []
+  },
+  "options": {
+   "legend": {
+    "displayMode": "list",
+    "placement": "bottom"
+   },
+   "tooltip": {
+    "mode": "multi"
+   }
+  }
+ },
+ {
+  "id": 1014,
+  "type": "timeseries",
+  "title": "Controller CPU and memory",
+  "description": "Controller CPU and memory use. Sustained CPU over 80% means the controllers are the bottleneck.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 0,
+   "y": 21,
+   "w": 12,
+   "h": 8
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "sc_controller_cpu_percent{job=\"compellent\"}",
+    "legendFormat": "CPU {{controller}}"
+   },
+   {
+    "refId": "B",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "sc_controller_memory_percent{job=\"compellent\"}",
+    "legendFormat": "memory {{controller}}"
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "percent",
+    "custom": {
+     "fillOpacity": 8,
+     "lineWidth": 2,
+     "showPoints": "never"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "green",
+       "value": null
+      }
+     ]
+    }
+   },
+   "overrides": []
+  },
+  "options": {
+   "legend": {
+    "displayMode": "list",
+    "placement": "bottom"
+   },
+   "tooltip": {
+    "mode": "multi"
+   }
+  }
+ },
+ {
+  "id": 1015,
+  "type": "timeseries",
+  "title": "IOPS by controller",
+  "description": "Front-end IOPS per controller, and back-end IOPS hitting the disks (includes RAID and Data Progression work).",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 12,
+   "y": 21,
+   "w": 12,
+   "h": 8
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "sc_controller_iops{job=\"compellent\"}",
+    "legendFormat": "{{controller}}"
+   },
+   {
+    "refId": "B",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "sc_backend_iops{job=\"compellent\"}",
+    "legendFormat": "back end (disks)"
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "iops",
+    "custom": {
+     "fillOpacity": 8,
+     "lineWidth": 2,
+     "showPoints": "never"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "green",
+       "value": null
+      }
+     ]
+    }
+   },
+   "overrides": []
+  },
+  "options": {
+   "legend": {
+    "displayMode": "list",
+    "placement": "bottom"
+   },
+   "tooltip": {
+    "mode": "multi"
+   }
+  }
+ },
+ {
+  "id": 1016,
+  "type": "table",
+  "title": "SCv3020 volumes",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 0,
+   "y": 29,
+   "w": 24,
+   "h": 9
+  },
+  "description": "Each volume: configured size, data written, snapshot space, total disk used (incl. RAID), snapshot count and age, and current IOPS / latency. Sorted by snapshot space.",
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max by (volume) (sc_volume_configured_bytes{job=\"compellent\"})",
+    "instant": true,
+    "format": "table"
+   },
+   {
+    "refId": "B",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max by (volume) (sc_volume_active_bytes{job=\"compellent\"})",
+    "instant": true,
+    "format": "table"
+   },
+   {
+    "refId": "C",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max by (volume) (sc_volume_replay_bytes{job=\"compellent\"})",
+    "instant": true,
+    "format": "table"
+   },
+   {
+    "refId": "D",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max by (volume) (sc_volume_disk_bytes{job=\"compellent\"})",
+    "instant": true,
+    "format": "table"
+   },
+   {
+    "refId": "E",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max by (volume) (sc_volume_replays{job=\"compellent\"})",
+    "instant": true,
+    "format": "table"
+   },
+   {
+    "refId": "F",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max by (volume) (time() - (sc_volume_oldest_replay_timestamp{job=\"compellent\"} > 0))",
+    "instant": true,
+    "format": "table"
+   },
+   {
+    "refId": "G",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max by (volume) (sc_volume_iops{job=\"compellent\"})",
+    "instant": true,
+    "format": "table"
+   },
+   {
+    "refId": "H",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max by (volume) (sc_volume_latency_seconds{job=\"compellent\",op=\"read\"})",
+    "instant": true,
+    "format": "table"
+   },
+   {
+    "refId": "I",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max by (volume) (sc_volume_latency_seconds{job=\"compellent\",op=\"write\"})",
+    "instant": true,
+    "format": "table"
+   },
+   {
+    "refId": "K",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "min by (volume) (sc_volume_up{job=\"compellent\"})",
+    "instant": true,
+    "format": "table"
+   }
+  ],
+  "transformations": [
+   {
+    "id": "merge",
+    "options": {}
+   },
+   {
+    "id": "organize",
+    "options": {
+     "excludeByName": {
+      "Time": true
+     },
+     "renameByName": {
+      "volume": "Volume",
+      "Value #A": "Size",
+      "Value #B": "Data",
+      "Value #C": "Snapshot space",
+      "Value #D": "Disk used",
+      "Value #E": "Snapshots",
+      "Value #F": "Oldest snapshot",
+      "Value #G": "IOPS",
+      "Value #H": "Read latency",
+      "Value #I": "Write latency",
+      "Value #K": "Status"
+     },
+     "indexByName": {
+      "volume": 0,
+      "Value #K": 1,
+      "Value #A": 2,
+      "Value #B": 3,
+      "Value #C": 4,
+      "Value #D": 5,
+      "Value #E": 6,
+      "Value #F": 7,
+      "Value #G": 8,
+      "Value #H": 9,
+      "Value #I": 10
+     }
+    }
+   }
+  ],
+  "options": {
+   "showHeader": true,
+   "cellHeight": "sm",
+   "sortBy": [
+    {
+     "displayName": "Snapshot space",
+     "desc": true
+    }
+   ]
+  },
+  "fieldConfig": {
+   "defaults": {
+    "custom": {
+     "filterable": true
+    }
+   },
+   "overrides": [
+    {
+     "matcher": {
+      "id": "byRegexp",
+      "options": "Size|Data|Snapshot space|Disk used"
+     },
+     "properties": [
+      {
+       "id": "unit",
+       "value": "bytes"
+      },
+      {
+       "id": "decimals",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "matcher": {
+      "id": "byRegexp",
+      "options": ".*latency"
+     },
+     "properties": [
+      {
+       "id": "unit",
+       "value": "s"
+      },
+      {
+       "id": "custom.cellOptions",
+       "value": {
+        "type": "color-text"
+       }
+      },
+      {
+       "id": "color",
+       "value": {
+        "mode": "thresholds"
+       }
+      },
+      {
+       "id": "thresholds",
+       "value": {
+        "mode": "absolute",
+        "steps": [
+         {
+          "color": "text",
+          "value": null
+         },
+         {
+          "color": "orange",
+          "value": 0.01
+         },
+         {
+          "color": "red",
+          "value": 0.02
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "matcher": {
+      "id": "byName",
+      "options": "Oldest snapshot"
+     },
+     "properties": [
+      {
+       "id": "unit",
+       "value": "dtdurations"
+      },
+      {
+       "id": "custom.cellOptions",
+       "value": {
+        "type": "color-text"
+       }
+      },
+      {
+       "id": "color",
+       "value": {
+        "mode": "thresholds"
+       }
+      },
+      {
+       "id": "thresholds",
+       "value": {
+        "mode": "absolute",
+        "steps": [
+         {
+          "color": "text",
+          "value": null
+         },
+         {
+          "color": "orange",
+          "value": 604800
+         },
+         {
+          "color": "red",
+          "value": 2592000
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "matcher": {
+      "id": "byName",
+      "options": "Status"
+     },
+     "properties": [
+      {
+       "id": "mappings",
+       "value": [
+        {
+         "type": "value",
+         "options": {
+          "1": {
+           "text": "Up",
+           "color": "green"
+          },
+          "0": {
+           "text": "Down",
+           "color": "red"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "id": "custom.cellOptions",
+       "value": {
+        "type": "color-text"
+       }
+      },
+      {
+       "id": "custom.width",
+       "value": 80
+      }
+     ]
+    },
+    {
+     "matcher": {
+      "id": "byName",
+      "options": "IOPS"
+     },
+     "properties": [
+      {
+       "id": "decimals",
+       "value": 0
+      }
+     ]
+    }
+   ]
+  }
+ }
+]

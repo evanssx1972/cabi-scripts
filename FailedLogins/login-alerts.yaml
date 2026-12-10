@@ -1,0 +1,70 @@
+# Failed-login alerts (job="logins"). Security team. AD failure spikes already alert from the ad-dc collector (ADFailedLogonSpike etc.).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-login-alerts
+  namespace: monitoring
+  labels: {release: prom-stack}
+spec:
+  groups:
+  - name: cabi.logins
+    rules:
+    - alert: FailedLoginCollectorDown
+      expr: login_up{job="logins"} == 0 or (time() - login_collector_last_run_timestamp{job="logins"}) > 2700
+      for: 15m
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "Failed-logins collector is not getting data"
+        description: "kubectl -n monitoring logs job/<latest login-collector job>. Entra section needs AuditLog.Read.All on the security app."
+    - alert: FailedLoginEntraSpike
+      expr: sum(login_failures_15m{job="logins",source="Entra ID",kind="failure"}) > 50
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "{{ $value | printf \"%.0f\" }} failed Entra ID sign-ins in 15 minutes"
+        description: "Check the Failed logins dashboard: which accounts, IPs and countries. Possible password spray or brute force."
+    - alert: FailedLoginPasswordSpray
+      expr: max by (ip, country) (login_ip_distinct_users_24h{job="logins",source="Entra ID"}) >= 10
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "{{ $labels.ip }} ({{ $labels.country }}) failed to sign in as {{ $value | printf \"%.0f\" }} different Entra ID accounts in 24h"
+        description: "Looks like password spraying. Consider blocking the IP (Conditional Access named location) and check the targeted accounts for successful sign-ins."
+    - alert: FailedLoginEntraLockouts
+      expr: sum(login_failures_15m{job="logins",source="Entra ID",category="Locked out / malicious IP blocked"}) >= 5
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "{{ $value | printf \"%.0f\" }} Entra ID sign-ins blocked (account locked out or malicious IP) in 15 minutes"
+        description: "Accounts are being locked by repeated bad passwords - see the Failed logins dashboard."
+    - alert: FailedLoginFirewallAdmin
+      expr: sum(login_failures_15m{job="logins",source="FortiGate",category="Firewall admin login"}) >= 3
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "{{ $value | printf \"%.0f\" }} failed FortiGate admin logins in 15 minutes"
+        description: "Someone is trying passwords on a firewall admin account - see Failed logins > Recent failures (device, user, source IP)."
+  # ---- Executive team (added Dec 2026). team=security -> emailed straight away to the SOC team (s.evans, s.steele, j.brown, k.duffy).
+  # The exec list lives in login-metrics.py (EXEC_TEAM) and, for AD, in the account regex below - keep them in step.
+  - name: cabi.logins.exec
+    rules:
+    - alert: ExecTeamSignInFailed
+      expr: max by (user, name) (login_exec_failures_24h{job="logins"}) > 0
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "Executive team: {{ $labels.name }} ({{ $labels.user }}) has {{ $value | printf \"%.0f\" }} failed Entra ID sign-in(s) in the last 24h"
+        description: "Check who/where on Failed logins > Executive team (https://internal-grafana.cabi.org/d/cabi-failed-logins). A typo from a known device and country is normal; an unfamiliar IP or country, or many tries, is not - contact the person and check their recent successful sign-ins in Entra. Clears after 24h with no new failures."
+    - alert: ExecTeamSignInRisky
+      expr: max by (user, name) (login_exec_risky_24h{job="logins"}) > 0
+      labels: {severity: critical, team: security}
+      annotations:
+        summary: "Executive team: {{ $labels.name }} ({{ $labels.user }}) - MFA failed / sign-in blocked / account locked ({{ $value | printf \"%.0f\" }} in 24h)"
+        description: "The password may be known to someone else (MFA failed or Conditional Access blocked it), or the account was locked by repeated bad passwords. Contact the person now; if it was not them, reset the password, revoke sessions and review Entra sign-in logs. Failed logins > Executive team."
+    - alert: ExecTeamSignInBurst
+      expr: max by (user, name) (login_exec_failures_15m{job="logins"}) >= 5
+      labels: {severity: critical, team: security}
+      annotations:
+        summary: "Executive team: {{ $labels.name }} ({{ $labels.user }}) - {{ $value | printf \"%.0f\" }} failed sign-ins in 15 minutes"
+        description: "Repeated failures in a short time = password guessing or a device with an old password. See Failed logins > Executive team for the IPs and apps."
+    - alert: ExecTeamAdFailedLogon
+      expr: 'max by (account) (addc_recent_failed_logons{job="ad-dc",account=~"(?i)(|.*[^a-z.])(a[.]robinson|c[.]mcnamara|d[.]elger|d[.]croft|g[.]pitts|l[.]kimutai|l[.]copsey|p[.]ombonyo|s[.]brannan|s[.]holmes|u[.]kuhlmann)(|@.*)"}) > 0'
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "Executive team: AD account {{ $labels.account }} has recent failed Windows logons ({{ $value | printf \"%.0f\" }})"
+        description: "Seen by the domain controllers (wrong / old password on a PC, phone or mapped drive). Failed logins > Executive team shows the source IP and DC."

@@ -1,0 +1,30 @@
+# Alerts about the service auto-restart (Invoke-ServiceRemediation.ps1 on HQ-AUTO1, Pushgateway job service_autofix).
+# kubectl apply -f service-autofix-alerts.yaml
+# The stopped service itself still raises WindowsCriticalServiceStopped (critical, after 20 min) if auto-restart did not fix it.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-service-autofix-alerts
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+    - name: cabi.service-autofix
+      rules:
+        - alert: ServiceAutoRestartGaveUp
+          expr: max by (server, service, detail) (service_autofix_result{result="gave_up"}) == 1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Auto-restart gave up on {{ $labels.service }} on {{ $labels.server }}"
+            description: "It was restarted 3 times in 24 hours and keeps stopping (or will not start). Look at the server's System / Application event log for why. Clears itself 24 hours after the first try, or when the service stays up."
+        - alert: ServiceAutoRestartNotRunning
+          expr: time() - max(service_autofix_last_run_timestamp) > 1800
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Service auto-restart on HQ-AUTO1 has not run for over 30 minutes"
+            description: "Check the scheduled task 'CABI service auto-restart' on HQ-AUTO1 and D:\\ScriptOutput\\service-remediation. Stopped services still alert as normal, just without the automatic restart first."

@@ -1,0 +1,3 @@
+# One Linux server per line: hostname[,OS]  (same list the EOL catalogue uses)
+web01.cabi.org,Ubuntu 22.04
+db02.cabi.org,Red Hat Enterprise Linux 9

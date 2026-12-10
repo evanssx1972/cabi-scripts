@@ -1,0 +1,27 @@
+# Volumes holding database files (includes mount points) - every 5 minutes.
+# sys.dm_os_volume_stats is called once per database file, which takes seconds on servers with many databases.
+collector_name: mssql_volume
+min_interval: 5m
+metrics:
+  - metric_name: mssql_volume_size_bytes
+    type: gauge
+    help: 'Size of each volume that holds database files.'
+    key_labels: [volume]
+    values: [total]
+    query_ref: volumes
+  - metric_name: mssql_volume_free_bytes
+    type: gauge
+    help: 'Free space on each volume that holds database files.'
+    key_labels: [volume]
+    values: [free]
+    query_ref: volumes
+
+queries:
+  - query_name: volumes
+    query: |
+      SELECT vs.volume_mount_point AS volume, MAX(CAST(vs.total_bytes AS float)) AS total, MAX(CAST(vs.available_bytes AS float)) AS free
+      FROM sys.master_files mf
+      JOIN sys.databases d ON d.database_id = mf.database_id AND d.state = 0
+      CROSS APPLY sys.dm_os_volume_stats(mf.database_id, mf.file_id) vs
+      WHERE mf.state = 0
+      GROUP BY vs.volume_mount_point

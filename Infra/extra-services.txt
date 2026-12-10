@@ -1,0 +1,31 @@
+ADConnectorSvc
+ADSync
+Ciphr AD Connector
+CompleteFTP
+DHCPServer
+DreamLicenceServer
+MSExchangeIS
+MSSQL$FCEMS
+MSSQL$SQL2016
+MSSQLSERVER
+OpdgUpdaterService
+osqueryd
+PBIEgwService
+Process Scheduler Service
+ProcessService
+PROPHIX Workflow Service
+RapidRecoveryAgent
+RapidRecoveryCore
+RapidRecoveryMongod
+RebexBuruSftp
+RebexBuruSftpWA
+SQLAgent$SQL2016
+SQLSERVERAGENT
+TScPubRPC
+Tssdis
+VeeamCatalogSvc
+VeeamEnterpriseManagerSvc
+VeeamRESTSvc
+vmcompute
+vmms
+WazuhSvc

@@ -1,0 +1,53 @@
+# ---- Secrets: never commit. Keep them in %USERPROFILE%\.cabi-secrets\ instead ----
+*.pem
+!Grafana/LDAP/cabi-root-ca.pem
+*.key
+*.pfx
+*.p12
+*.cred
+*.env
+!*.env.example
+secrets*/
+*secret*.txt
+*key*.txt
+*key*.xml
+*token*.txt
+Freshservice Key.txt
+freshservice-key.xml
+
+# ---- Run output, logs, exports and audit dumps (data, not code) ----
+*.log
+*.tmp
+*.bak
+*.csv
+*.CSV
+!**/*example*.csv
+*.zip
+*.tgz
+*.eml
+AD/*.json
+aks-map-*/
+aks-ops-*/
+AWS/aws-audit-*/
+AWS/aws-handover-*/
+AWS/aws-leftovers-*/
+AWS/juno-rebuild-*/
+akspodsalert-backup/
+deleted-planner-tasks-*.json
+terraform-audit-*.txt
+K8s/k8s-sec-audit-*/
+ManageM365Licenses/*_Log_*.txt
+Users/Accounts.txt
+Users/Remove.txt
+ISCSI IPs.txt
+
+# ---- Personal and office documents ----
+Claude outputs/
+AWS/Claude outputs/
+*.docx
+*.xlsx
+
+# ---- Third-party binaries (download them, don't version them) ----
+*.exe
+*.msi
+*.lnk

@@ -1,0 +1,41 @@
+# iOmart VMware Cloud Director (tenant org) -> Pushgateway (job="vcd"), every 5 minutes. Read-only (GET only + token exchange).
+# Secret vcd-collector-creds (key vcd.env: VCD_URL, VCD_ORG, VCD_TOKEN) and ConfigMap vcd-collector-script are created by install-vcd-collector.sh.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: vcd-collector
+  namespace: monitoring
+  labels: {app.kubernetes.io/name: vcd-collector}
+spec:
+  schedule: "3-59/5 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 240
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels: {app.kubernetes.io/name: vcd-collector}
+        spec:
+          restartPolicy: Never
+          serviceAccountName: cabi-collector
+          automountServiceAccountToken: false
+          securityContext: {runAsNonRoot: true, runAsUser: 65534, seccompProfile: {type: RuntimeDefault}}
+          containers:
+          - name: collector
+            image: python:3.12-alpine
+            command: ["python3", "/scripts/vcd-metrics.py"]
+            env:
+            - {name: ENVF, value: /creds/vcd.env}
+            - {name: PUSHGATEWAY_URL, value: "http://pushgateway.monitoring.svc:9091"}
+            resources: {requests: {cpu: 20m, memory: 64Mi}, limits: {memory: 256Mi}}
+            securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+            volumeMounts:
+            - {name: script, mountPath: /scripts, readOnly: true}
+            - {name: creds, mountPath: /creds, readOnly: true}
+          volumes:
+          - {name: script, configMap: {name: vcd-collector-script}}
+          - {name: creds, secret: {secretName: vcd-collector-creds}}

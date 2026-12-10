@@ -1,0 +1,740 @@
+# CABI monitoring collectors as Kubernetes CronJobs (replaces the cron lines on kubernetes-master-01).
+# Credentials: Secret monitoring/cabi-collector-creds (wug.env, uptimerobot.env, uptimerobot-operations.env)
+# Scripts:     ConfigMap monitoring/cabi-collector-scripts (wug-metrics.sh, uptimerobot-metrics.sh)
+# Both are created by install-collectors.sh - this file holds no secrets.
+# Logs:        kubectl -n monitoring logs job/<name>   (last 3 failed runs are kept)
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cabi-collector
+  namespace: monitoring
+automountServiceAccountToken: false
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: wug-collector
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: cabi-collector
+    cabi/collector: whatsupgold
+spec:
+  schedule: '*/2 * * * *'
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 110
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: cabi-collector
+            cabi/collector: whatsupgold
+        spec:
+          serviceAccountName: cabi-collector
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          containers:
+          - name: collector
+            image: alpine:3.20
+            command:
+            - sh
+            - -c
+            - for i in 1 2 3 4 5; do apk add --no-cache -q bash curl jq >/dev/null 2>&1 && break; echo "package install failed (try $i of 5) - retrying in 30s" >&2; sleep 30; done; exec bash /scripts/wug-metrics.sh
+            env:
+            - name: CABI_ENV_DIR
+              value: /etc/cabi
+            - name: PUSHGATEWAY_URL
+              value: http://pushgateway.monitoring.svc:9091
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+            volumeMounts:
+            - name: creds
+              mountPath: /etc/cabi
+              readOnly: true
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+          volumes:
+          - name: creds
+            secret:
+              secretName: cabi-collector-creds
+              defaultMode: 256
+              items:
+              - key: wug.env
+                path: wug.env
+          - name: scripts
+            configMap:
+              name: cabi-collector-scripts
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: uptimerobot-main
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: cabi-collector
+    cabi/collector: uptimerobot
+spec:
+  schedule: '*/5 * * * *'
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 240
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: cabi-collector
+            cabi/collector: uptimerobot
+        spec:
+          serviceAccountName: cabi-collector
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          containers:
+          - name: collector
+            image: alpine:3.20
+            command:
+            - sh
+            - -c
+            - for i in 1 2 3 4 5; do apk add --no-cache -q bash curl jq >/dev/null 2>&1 && break; echo "package install failed (try $i of 5) - retrying in 30s" >&2; sleep 30; done; exec bash /scripts/uptimerobot-metrics.sh main
+            env:
+            - name: CABI_ENV_DIR
+              value: /etc/cabi
+            - name: PUSHGATEWAY_URL
+              value: http://pushgateway.monitoring.svc:9091
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+            volumeMounts:
+            - name: creds
+              mountPath: /etc/cabi
+              readOnly: true
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+          volumes:
+          - name: creds
+            secret:
+              secretName: cabi-collector-creds
+              defaultMode: 256
+              items:
+              - key: uptimerobot.env
+                path: uptimerobot.env
+          - name: scripts
+            configMap:
+              name: cabi-collector-scripts
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: uptimerobot-operations
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: cabi-collector
+    cabi/collector: uptimerobot
+spec:
+  schedule: 2-59/5 * * * *
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 240
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: cabi-collector
+            cabi/collector: uptimerobot
+        spec:
+          serviceAccountName: cabi-collector
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          containers:
+          - name: collector
+            image: alpine:3.20
+            command:
+            - sh
+            - -c
+            - for i in 1 2 3 4 5; do apk add --no-cache -q bash curl jq >/dev/null 2>&1 && break; echo "package install failed (try $i of 5) - retrying in 30s" >&2; sleep 30; done; exec bash /scripts/uptimerobot-metrics.sh operations
+            env:
+            - name: CABI_ENV_DIR
+              value: /etc/cabi
+            - name: PUSHGATEWAY_URL
+              value: http://pushgateway.monitoring.svc:9091
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+            volumeMounts:
+            - name: creds
+              mountPath: /etc/cabi
+              readOnly: true
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+          volumes:
+          - name: creds
+            secret:
+              secretName: cabi-collector-creds
+              defaultMode: 256
+              items:
+              - key: uptimerobot-operations.env
+                path: uptimerobot-operations.env
+          - name: scripts
+            configMap:
+              name: cabi-collector-scripts
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: veeam-collector
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: cabi-collector
+    cabi/collector: veeam
+spec:
+  schedule: 7-59/15 * * * *
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 600
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: cabi-collector
+            cabi/collector: veeam
+        spec:
+          serviceAccountName: cabi-collector
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          containers:
+          - name: collector
+            image: alpine:3.20
+            command:
+            - sh
+            - -c
+            - for i in 1 2 3 4 5; do apk add --no-cache -q bash curl jq >/dev/null 2>&1 && break; echo "package install failed (try $i of 5) - retrying in 30s" >&2; sleep 30; done; exec bash /scripts/veeam-metrics.sh
+            env:
+            - name: CABI_ENV_DIR
+              value: /etc/cabi
+            - name: PUSHGATEWAY_URL
+              value: http://pushgateway.monitoring.svc:9091
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+            volumeMounts:
+            - name: creds
+              mountPath: /etc/cabi
+              readOnly: true
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+          volumes:
+          - name: creds
+            secret:
+              secretName: cabi-collector-creds
+              defaultMode: 256
+              items:
+              - key: veeam.env
+                path: veeam.env
+          - name: scripts
+            configMap:
+              name: cabi-collector-scripts
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ms-security-collector
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: cabi-collector
+    cabi/collector: mssecurity
+spec:
+  schedule: 11-59/15 * * * *
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 600
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: cabi-collector
+            cabi/collector: mssecurity
+        spec:
+          serviceAccountName: cabi-collector
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          containers:
+          - name: collector
+            image: alpine:3.20
+            command:
+            - sh
+            - -c
+            - for i in 1 2 3 4 5; do apk add --no-cache -q bash curl jq coreutils >/dev/null 2>&1 && break; echo "package install failed (try $i of 5) - retrying in 30s" >&2; sleep 30; done; exec bash /scripts/ms-security-metrics.sh
+            env:
+            - name: CABI_ENV_DIR
+              value: /etc/cabi
+            - name: PUSHGATEWAY_URL
+              value: http://pushgateway.monitoring.svc:9091
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+            volumeMounts:
+            - name: creds
+              mountPath: /etc/cabi
+              readOnly: true
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+          volumes:
+          - name: creds
+            secret:
+              secretName: cabi-collector-creds
+              defaultMode: 256
+              items:
+              - key: mssecurity.env
+                path: mssecurity.env
+          - name: scripts
+            configMap:
+              name: cabi-collector-scripts
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: faz-collector
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: cabi-collector
+    cabi/collector: fortianalyzer
+spec:
+  schedule: 3-59/15 * * * *
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 600
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: cabi-collector
+            cabi/collector: fortianalyzer
+        spec:
+          serviceAccountName: cabi-collector
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          containers:
+          - name: collector
+            image: alpine:3.20
+            command:
+            - sh
+            - -c
+            - for i in 1 2 3 4 5; do apk add --no-cache -q bash curl jq coreutils >/dev/null 2>&1 && break; echo "package install failed (try $i of 5) - retrying in 30s" >&2; sleep 30; done; exec bash /scripts/faz-metrics.sh
+            env:
+            - name: CABI_ENV_DIR
+              value: /etc/cabi
+            - name: PUSHGATEWAY_URL
+              value: http://pushgateway.monitoring.svc:9091
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 512Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+            volumeMounts:
+            - name: creds
+              mountPath: /etc/cabi
+              readOnly: true
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+          volumes:
+          - name: creds
+            secret:
+              secretName: cabi-collector-creds
+              defaultMode: 256
+              items:
+              - key: faz.env
+                path: faz.env
+          - name: scripts
+            configMap:
+              name: cabi-collector-scripts
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: forticlient-collector
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: cabi-collector
+    cabi/collector: forticlient
+spec:
+  schedule: 9-59/30 * * * *
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 1200
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: cabi-collector
+            cabi/collector: forticlient
+        spec:
+          serviceAccountName: cabi-collector
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          containers:
+          - name: collector
+            image: alpine:3.20
+            command:
+            - sh
+            - -c
+            - for i in 1 2 3 4 5; do apk add --no-cache -q bash curl jq coreutils tzdata >/dev/null 2>&1 && break; echo "package install failed (try $i of 5) - retrying in 30s" >&2; sleep 30; done; exec bash /scripts/faz-fct-metrics.sh
+            env:
+            - name: CABI_ENV_DIR
+              value: /etc/cabi
+            - name: PUSHGATEWAY_URL
+              value: http://pushgateway.monitoring.svc:9091
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 768Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+            volumeMounts:
+            - name: creds
+              mountPath: /etc/cabi
+              readOnly: true
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+          volumes:
+          - name: creds
+            secret:
+              secretName: cabi-collector-creds
+              defaultMode: 256
+              items:
+              - key: faz.env
+                path: faz.env
+          - name: scripts
+            configMap:
+              name: cabi-collector-scripts
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ems-collector
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: cabi-collector
+    cabi/collector: ems
+spec:
+  schedule: 13-59/15 * * * *
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 600
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: cabi-collector
+            cabi/collector: ems
+        spec:
+          serviceAccountName: cabi-collector
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          containers:
+          - name: collector
+            image: alpine:3.20
+            command:
+            - sh
+            - -c
+            - for i in 1 2 3 4 5; do apk add --no-cache -q bash curl jq coreutils tzdata >/dev/null 2>&1 && break; echo "package install failed (try $i of 5) - retrying in 30s" >&2; sleep 30; done; exec bash /scripts/ems-metrics.sh
+            env:
+            - name: CABI_ENV_DIR
+              value: /etc/cabi
+            - name: PUSHGATEWAY_URL
+              value: http://pushgateway.monitoring.svc:9091
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 768Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+            volumeMounts:
+            - name: creds
+              mountPath: /etc/cabi
+              readOnly: true
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+          volumes:
+          - name: creds
+            secret:
+              secretName: cabi-collector-creds
+              defaultMode: 256
+              items:
+              - key: ems.env
+                path: ems.env
+          - name: scripts
+            configMap:
+              name: cabi-collector-scripts
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: tv1-collector
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: cabi-collector
+    cabi/collector: tv1
+spec:
+  schedule: 5-59/15 * * * *
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 600
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: cabi-collector
+            cabi/collector: tv1
+        spec:
+          serviceAccountName: cabi-collector
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          containers:
+          - name: collector
+            image: alpine:3.20
+            command:
+            - sh
+            - -c
+            - for i in 1 2 3 4 5; do apk add --no-cache -q bash curl jq coreutils tzdata >/dev/null 2>&1 && break; echo "package install failed (try $i of 5) - retrying in 30s" >&2; sleep 30; done; exec bash /scripts/tv1-metrics.sh
+            env:
+            - name: CABI_ENV_DIR
+              value: /etc/cabi
+            - name: PUSHGATEWAY_URL
+              value: http://pushgateway.monitoring.svc:9091
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 768Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+            volumeMounts:
+            - name: creds
+              mountPath: /etc/cabi
+              readOnly: true
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+          volumes:
+          - name: creds
+            secret:
+              secretName: cabi-collector-creds
+              defaultMode: 256
+              items:
+              - key: tv1.env
+                path: tv1.env
+          - name: scripts
+            configMap:
+              name: cabi-collector-scripts
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: alert-digest
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: cabi-collector
+    cabi/collector: alert-digest
+spec:
+  schedule: 5 8 * * 1-5
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 600
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: cabi-collector
+            cabi/collector: alert-digest
+        spec:
+          serviceAccountName: cabi-collector
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          containers:
+          - name: collector
+            image: alpine:3.20
+            command:
+            - sh
+            - -c
+            - for i in 1 2 3 4 5; do apk add --no-cache -q bash curl jq coreutils tzdata >/dev/null 2>&1 && break; echo "package install failed (try $i of 5) - retrying in 30s" >&2; sleep 30; done; exec bash /scripts/alert-digest.sh
+            env:
+            - name: CABI_ENV_DIR
+              value: /etc/cabi
+            - name: PUSHGATEWAY_URL
+              value: http://pushgateway.monitoring.svc:9091
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 768Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+            volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+          volumes:
+          - name: scripts
+            configMap:
+              name: cabi-collector-scripts
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: freshservice-collector
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: cabi-collector
+    cabi/collector: freshservice
+spec:
+  # every 5 minutes, offset from the other collectors; read-only Freshservice API (about 10-20 calls a run)
+  schedule: 3-59/5 * * * *
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 280
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: cabi-collector
+            cabi/collector: freshservice
+        spec:
+          serviceAccountName: cabi-collector
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          containers:
+          - name: collector
+            image: alpine:3.20
+            command:
+            - sh
+            - -c
+            - for i in 1 2 3 4 5; do apk add --no-cache -q bash curl jq coreutils tzdata >/dev/null 2>&1 && break; echo "package install failed (try $i of 5) - retrying in 30s" >&2; sleep 30; done; exec bash /scripts/freshservice-metrics.sh
+            env:
+            - name: CABI_ENV_DIR
+              value: /etc/cabi
+            - name: PUSHGATEWAY_URL
+              value: http://pushgateway.monitoring.svc:9091
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+            volumeMounts:
+            - name: creds
+              mountPath: /etc/cabi
+              readOnly: true
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+          volumes:
+          - name: creds
+            secret:
+              secretName: cabi-collector-creds
+              defaultMode: 256
+              items:
+              - key: freshservice.env
+                path: freshservice.env
+          - name: scripts
+            configMap:
+              name: cabi-collector-scripts

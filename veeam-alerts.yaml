@@ -1,0 +1,50 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-veeam-alerts
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+    - name: cabi.veeam
+      rules:
+        - alert: VeeamJobFailed
+          expr: max by (server, job_name, type) (veeam_job_last_result) == 2
+          for: 1h
+          keep_firing_for: 2h
+          labels: {severity: warning}
+          annotations:
+            summary: "Veeam job {{ $labels.job_name }} on {{ $labels.server }} failed on its last run"
+            description: "See the Backups dashboard (/d/cabi-backups) or Veeam Enterprise Manager https://HQ-VEEAM-EM01.cabi.org:9443."
+        - alert: VeeamNoRecentSuccess
+          # backup jobs normally run daily; 48 hours gives one missed night of slack
+          expr: time() - max by (server, job_name, type) (veeam_job_last_success_timestamp{type=~"Backup|EndpointBackup"}) > 172800
+          for: 1h
+          labels: {severity: warning}
+          annotations:
+            summary: "Veeam job {{ $labels.job_name }} has had no successful run for {{ $value | humanizeDuration }}"
+            description: "No Success or Warning result in the last 48 hours. If the job runs weekly by design, ignore or tune this alert."
+        - alert: VeeamRepositoryAlmostFull
+          expr: 100 * max by (repo, capacity_tb) (veeam_repo_free_bytes) / max by (repo, capacity_tb) (veeam_repo_capacity_bytes) < 10
+          for: 6h
+          keep_firing_for: 12h
+          labels: {severity: warning}
+          annotations:
+            summary: "Veeam repository {{ $labels.repo }} ({{ $labels.capacity_tb }} TB) has only {{ $value | printf \"%.1f\" }}% free"
+            description: "Backups will start failing when it fills. Check retention, or add capacity."
+        - alert: VeeamRepositoryCritical
+          expr: 100 * max by (repo, capacity_tb) (veeam_repo_free_bytes) / max by (repo, capacity_tb) (veeam_repo_capacity_bytes) < 3
+          for: 2h
+          keep_firing_for: 6h
+          labels: {severity: critical}
+          annotations:
+            summary: "Veeam repository {{ $labels.repo }} ({{ $labels.capacity_tb }} TB) is {{ $value | printf \"%.1f\" }}% free - nearly full"
+            description: "Backups to this repository are at risk tonight."
+        - alert: VeeamCollectorDown
+          expr: time() - max(veeam_collector_last_run_timestamp) > 2700 or max(veeam_up) == 0
+          for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: "Grafana is not getting data from Veeam Enterprise Manager"
+            description: "Check: kubectl -n monitoring logs job/<latest veeam-collector job>, the svc-grafana password in the Secret, and that HQ-VEEAM-EM01:9398 is up."

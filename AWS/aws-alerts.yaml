@@ -1,0 +1,48 @@
+# AWS alerts (job="aws"): EBS snapshot backups and the collector. Backups dashboard > AWS.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-aws-alerts
+  namespace: monitoring
+  labels: {release: prom-stack}
+spec:
+  groups:
+  - name: cabi.aws
+    rules:
+    - alert: AwsCollectorDown
+      expr: aws_up{job="aws"} == 0 or (time() - aws_collector_last_run_timestamp{job="aws"}) > 2700
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "AWS collector is not getting data"
+        description: "kubectl -n monitoring logs job/<latest aws-collector job>. AccessDenied = the grafana-readonly key was rotated/deleted, or the request did not come from a CABI external IP."
+    - alert: AwsBackupSnapshotTooOld
+      expr: |
+        (time() - max by (region, volume_id) (aws_ebs_snapshot_latest_timestamp{job="aws"})) / 3600 > 26
+          and on (region, volume_id) max by (region, volume_id) (aws_ebs_volume_info{job="aws",backup_tag!=""})
+      for: 30m
+      labels: {severity: warning}
+      annotations:
+        summary: "AWS disk {{ $labels.volume_id }} ({{ $labels.region }}) has no snapshot for {{ $value | printf \"%.0f\" }} hours"
+        description: "Daily snapshots should run at 01:00 UTC. Check EC2 > Lifecycle Manager: the policy is enabled and targets the disk's Backup tag."
+    - alert: AwsBackupVolumeNeverSnapshotted
+      expr: |
+        max by (region, volume_id) (aws_ebs_volume_info{job="aws",backup_tag!=""})
+          unless on (region, volume_id) aws_ebs_snapshot_latest_timestamp{job="aws"}
+      for: 26h
+      labels: {severity: warning}
+      annotations:
+        summary: "AWS disk {{ $labels.volume_id }} is tagged for backup but has never been snapshotted"
+        description: "The Lifecycle Manager policy does not match the disk's Backup tag, or the policy is disabled."
+    - alert: AwsBackupPolicyDisabled
+      expr: aws_dlm_policy_enabled{job="aws"} == 0
+      for: 30m
+      labels: {severity: warning}
+      annotations:
+        summary: "AWS snapshot policy '{{ $labels.description }}' is disabled ({{ $labels.region }})"
+    - alert: AwsGpuServerLeftRunning
+      expr: (time() - aws_ec2_running_since_timestamp{job="aws"}) / 3600 > 24 and on (instance_id) aws_ec2_instance_info{type=~"g[0-9].*|p[0-9].*"}
+      labels: {severity: info}
+      annotations:
+        summary: "GPU server {{ $labels.name }} has been running for {{ $value | printf \"%.0f\" }} hours (about $1/hour)"
+        description: "Stop it when it is not in use - EC2 > Instances > Stop. Disk and IP are kept."

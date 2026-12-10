@@ -1,0 +1,64 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-windows-alerts
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+    - name: cabi-windows
+      rules:
+        - record: cabi:windows_cpu_used:percent
+          # windows_exporter 0.32+ = windows_cpu_time_seconds_total, older = windows_cpu_time_total
+          expr: 100 - avg by (instance, os) (rate(windows_cpu_time_seconds_total{job="windows",mode="idle"}[5m]) or rate(windows_cpu_time_total{job="windows",mode="idle"}[5m])) * 100
+        - record: cabi:windows_memory_used:percent
+          expr: 100 * (1 - (max by (instance, os) (windows_memory_physical_free_bytes{job="windows"}) / max by (instance, os) (windows_memory_physical_total_bytes{job="windows"})))
+        - record: cabi:windows_disk_free:percent
+          expr: 100 * max by (instance, os, volume) (windows_logical_disk_free_bytes{job="windows",volume=~"[A-Z]:"}) / max by (instance, os, volume) (windows_logical_disk_size_bytes{job="windows",volume=~"[A-Z]:"} > 2e9)
+        - alert: WindowsDiskFreeLow
+          expr: cabi:windows_disk_free:percent < 15
+          for: 2h
+          keep_firing_for: 6h
+          labels: {severity: warning}
+          annotations:
+            summary: "{{ $labels.instance }} {{ $labels.volume }} has only {{ $value | printf \"%.1f\" }}% free"
+            description: "Free up space or extend the disk. Dashboard: /d/cabi-windows"
+        - alert: WindowsDiskFreeCritical
+          expr: cabi:windows_disk_free:percent < 5
+          for: 10m
+          labels: {severity: critical}
+          annotations:
+            summary: "{{ $labels.instance }} {{ $labels.volume }} is nearly full ({{ $value | printf \"%.1f\" }}% free)"
+            description: "Services on this server may fail soon. Dashboard: /d/cabi-windows"
+        - alert: WindowsCpuHigh
+          expr: cabi:windows_cpu_used:percent > 90
+          for: 30m
+          keep_firing_for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: "{{ $labels.instance }} CPU has been over 90% for 30 minutes ({{ $value | printf \"%.0f\" }}%)"
+            description: "Check the busiest processes (Task Manager / Resource Monitor). Dashboard: /d/cabi-windows"
+        - alert: WindowsCriticalServiceStopped
+          expr: (max by (instance, name) (windows_service_state{job="windows",state="running"}) == 0) and on (instance, name) (max by (instance, name) (windows_service_start_mode{job="windows",start_mode="auto"}) == 1)
+          for: 15m
+          labels: {severity: critical}
+          annotations:
+            summary: "Critical service {{ $labels.name }} is not running on {{ $labels.instance }}"
+            description: "Set to start automatically but stopped for 15 minutes. Services watched are set in Deploy-WindowsExporter.ps1 (-CriticalServices)."
+        - alert: WindowsMemoryHigh
+          expr: cabi:windows_memory_used:percent > 95
+          for: 1h
+          keep_firing_for: 1h
+          labels: {severity: warning}
+          annotations:
+            summary: "{{ $labels.instance }} memory has been over 95% used for an hour"
+            description: "Dashboard: /d/cabi-windows"
+        - alert: WindowsExporterDown
+          expr: up{job="windows"} == 0
+          for: 30m
+          keep_firing_for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: "Grafana cannot read {{ $labels.instance }} (windows_exporter)"
+            description: "Server down, windows_exporter service stopped, or the firewall is blocking 9182 from 10.10.4.0/24."

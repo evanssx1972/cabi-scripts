@@ -1,0 +1,73 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-website-alerts
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+    - name: cabi.websites
+      rules:
+        - alert: WebsiteDown
+          expr: probe_success{job=~".*blackbox.*"} == 0
+          for: 10m
+          keep_firing_for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.instance }} is not responding"
+            description: "The site has failed its check (no reply or a 5xx error) for 10 minutes."
+        # only certificates that are about to expire (or expired in the last 7 days) - long-dead certs on retired
+        # sites are listed on the Kubernetes Health dashboard instead of emailed
+        - alert: WebsiteCertificateExpiringSoon
+          expr: ((probe_ssl_earliest_cert_expiry{job=~".*blackbox.*"} - time()) / 86400 < 14) and ((probe_ssl_earliest_cert_expiry{job=~".*blackbox.*"} - time()) / 86400 > -7)
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Certificate for {{ $labels.instance }} expires in {{ $value | printf \"%.0f\" }} days"
+            description: "Check cert-manager: kubectl get certificate -A | grep -v True"
+        - alert: WebsiteCertificateExpiringVerySoon
+          expr: ((probe_ssl_earliest_cert_expiry{job=~".*blackbox.*"} - time()) / 86400 < 3) and ((probe_ssl_earliest_cert_expiry{job=~".*blackbox.*"} - time()) / 86400 > -7)
+          for: 1h
+          labels:
+            severity: critical
+          annotations:
+            summary: "Certificate for {{ $labels.instance }} expires in {{ $value | printf \"%.0f\" }} days"
+            description: "Browsers will show a security warning once it expires."
+    - name: cabi.health-script
+      rules:
+        - alert: HealthScriptNotRunning
+          expr: time() - max(cabi_health_last_run_timestamp_seconds) > 7200
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "k8s-health-summary.sh has not reported for over 2 hours"
+            description: "Check the cron job on kubernetes-master-01."
+        - alert: EtcdBackupTooOld
+          expr: max(cabi_health_etcd_backup_age_seconds) > 93600
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Newest etcd backup is {{ $value | humanizeDuration }} old"
+            description: "No etcd snapshot in the last 26 hours. Check the backup job."
+        - alert: KubernetesSupportEndingSoon
+          expr: min(cabi_health_k8s_support_days_left) < 30
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Kubernetes version support ends in {{ $value }} days"
+            description: "Plan the cluster upgrade."
+        - alert: BuildAgentsDisconnected
+          expr: sum(cabi_health_build_agents_connected) < sum(cabi_health_build_agents_total)
+          for: 30m
+          keep_firing_for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Only {{ $value }} Azure DevOps build agents connected"
+            description: "Some build agents are not connected to Azure DevOps - deployments may queue."

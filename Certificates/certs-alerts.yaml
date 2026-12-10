@@ -1,0 +1,102 @@
+# Website certificate and domain alerts (Certificates tab of the NOC hub). kubectl apply -f certs-alerts.yaml
+# Data: cert-collector (job="certs", hourly) and cert-domains-collector (job="certs_domains", daily).
+# These are NOT emailed one by one (severity info = dashboard and NOC wall only): the 30-day reminder is the
+# "Certificates and domains" section of the NOC morning digest (patch-noc-digest-certs.py).
+# Only the two collector-down alerts are warnings (they go into the usual warnings digest).
+# Sites already probed by the blackbox exporter (Kubernetes ingress hosts) are left out of the expiry alerts here -
+# website-alerts.yaml already covers them - so nobody gets two emails for one certificate.
+# Expired certificates alert for 7 days after expiry, then stay on the dashboard only (retired sites don't nag forever).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-certificate-alerts
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+    - name: cabi.certificates
+      rules:
+        - record: cabi:cert_days_left
+          expr: |-
+            (max by (host, role) (cert_expiry_timestamp) - time()) / 86400
+              * on (host) group_left (owner, products, ssl_supplier, ssl_process)
+                max by (host, owner, products, ssl_supplier, ssl_process) (cert_target_info)
+              unless on (host)
+                label_replace(max by (instance) (probe_ssl_earliest_cert_expiry{job=~".*blackbox.*"}), "host", "$1", "instance", "(?:https?://)?([^/:]+).*")
+        - alert: WebsiteCertificateRenewalDue
+          expr: cabi:cert_days_left{role=~"Website|Redirect"} < 30 and cabi:cert_days_left > 7
+          for: 1h
+          labels:
+            severity: info
+          annotations:
+            summary: "Certificate for {{ $labels.host }} expires in {{ $value | printf \"%.0f\" }} days"
+            description: "Renew it (supplier: {{ $labels.ssl_supplier }}{{ if $labels.ssl_process }}, {{ $labels.ssl_process }}{{ end }}). Product: {{ $labels.products }}. Owner: {{ $labels.owner }}. /d/cabi-hub-noc?dtab=certificates"
+        - alert: WebsiteCertificateRenewalUrgent
+          expr: cabi:cert_days_left{role=~"Website|Redirect"} <= 7 and cabi:cert_days_left > 0
+          for: 1h
+          labels:
+            severity: info
+          annotations:
+            summary: "Certificate for {{ $labels.host }} expires in {{ $value | printf \"%.0f\" }} days"
+            description: "Browsers will show a security warning once it expires. Supplier: {{ $labels.ssl_supplier }}. Owner: {{ $labels.owner }}. /d/cabi-hub-noc?dtab=certificates"
+        - alert: WebsiteCertificateExpired
+          expr: cabi:cert_days_left{role="Website"} <= 0 and cabi:cert_days_left > -7
+          for: 1h
+          labels:
+            severity: info
+          annotations:
+            summary: "Certificate for {{ $labels.host }} has expired"
+            description: "Visitors get a security warning. Renew it now (supplier: {{ $labels.ssl_supplier }}), or mark the site retired in the Master Products workbook. /d/cabi-hub-noc?dtab=certificates"
+        - alert: WebsiteCertificateNotTrusted
+          expr: max by (host, status, error) (cert_status_info{role="Website", status=~"Name mismatch|Untrusted"})
+          for: 6h
+          labels:
+            severity: info
+          annotations:
+            summary: "Browsers reject the certificate on {{ $labels.host }} ({{ $labels.status }})"
+            description: "{{ $labels.error }}. Name mismatch = the certificate is for another site; Untrusted = self-signed or missing intermediate. /d/cabi-hub-noc?dtab=certificates"
+        - alert: WebsiteNoHttps
+          expr: max by (host, status, error) (cert_status_info{role="Website", status=~"No HTTPS|Timeout|DNS not found"})
+          for: 6h
+          labels:
+            severity: info
+          annotations:
+            summary: "{{ $labels.host }}: {{ $labels.status }}"
+            description: "A live site in the Master Products workbook has no working HTTPS ({{ $labels.error }}). Fix the site or update the workbook. /d/cabi-hub-noc?dtab=certificates"
+        - alert: WebsiteDomainExpiring
+          expr: |-
+            (max by (domain, registrar) (cert_domain_expiry_timestamp) - time()) / 86400 < 30
+              and on (domain) max by (domain) (cert_domain_info{domain_status!~"(?i)expiring|expired|transferred"})
+          for: 2h
+          labels:
+            severity: info
+          annotations:
+            summary: "Domain {{ $labels.domain }} registration expires in {{ $value | printf \"%.0f\" }} days"
+            description: "Renew with {{ $labels.registrar }} (or check auto-renew is on). If the domain lapses every site and email on it stops. /d/cabi-hub-noc?dtab=certificates"
+        - alert: WebsiteDomainExpiringUrgent
+          expr: |-
+            (max by (domain, registrar) (cert_domain_expiry_timestamp) - time()) / 86400 < 7
+              and on (domain) max by (domain) (cert_domain_info{domain_status!~"(?i)expiring|expired|transferred"})
+          for: 2h
+          labels:
+            severity: info
+          annotations:
+            summary: "Domain {{ $labels.domain }} registration expires in {{ $value | printf \"%.0f\" }} days"
+            description: "Renew with {{ $labels.registrar }} today. /d/cabi-hub-noc?dtab=certificates"
+        - alert: CertCollectorDown
+          expr: time() - max(cert_collector_last_run_timestamp) > 10800 or max(cert_up) == 0
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "The website certificate checker has not reported for over 3 hours"
+            description: "kubectl -n monitoring get jobs | grep cert-collector, then kubectl -n monitoring logs job/<name>. Site list: ConfigMap cert-targets."
+        - alert: CertDomainsCollectorDown
+          expr: time() - max(certdomains_collector_last_run_timestamp) > 129600 or max(certdomains_up) == 0
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "The domain expiry checker has not reported for over 36 hours"
+            description: "kubectl -n monitoring get jobs | grep cert-domains, then kubectl -n monitoring logs job/<name>."

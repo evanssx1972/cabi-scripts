@@ -1,0 +1,56 @@
+# Always On availability groups - once a minute. Returns nothing on servers without AGs.
+collector_name: mssql_hadr
+min_interval: 60s
+metrics:
+  - metric_name: mssql_ag_replica_healthy
+    type: gauge
+    help: '1 = availability replica synchronization health HEALTHY, 0 = PARTIALLY_HEALTHY / NOT_HEALTHY.'
+    key_labels: [ag, replica, role]
+    values: [healthy]
+    query_ref: replicas
+  - metric_name: mssql_ag_replica_connected
+    type: gauge
+    help: '1 = replica connected to the primary.'
+    key_labels: [ag, replica, role]
+    values: [connected]
+    query_ref: replicas
+
+  - metric_name: mssql_ag_database_healthy
+    type: gauge
+    help: '1 = availability database synchronization health HEALTHY.'
+    key_labels: [ag, replica, database, sync_state]
+    values: [healthy]
+    query_ref: dbreplicas
+  - metric_name: mssql_ag_log_send_queue_bytes
+    type: gauge
+    help: 'Log not yet sent to this secondary (data at risk if the primary fails).'
+    key_labels: [ag, replica, database, sync_state]
+    values: [send_queue]
+    query_ref: dbreplicas
+  - metric_name: mssql_ag_redo_queue_bytes
+    type: gauge
+    help: 'Log received by this secondary but not yet redone (failover time).'
+    key_labels: [ag, replica, database, sync_state]
+    values: [redo_queue]
+    query_ref: dbreplicas
+
+queries:
+  - query_name: replicas
+    query: |
+      SELECT ag.name AS ag, ar.replica_server_name AS replica, ISNULL(rs.role_desc, N'UNKNOWN') AS role,
+             CAST(CASE rs.synchronization_health WHEN 2 THEN 1 ELSE 0 END AS float) AS healthy,
+             CAST(CASE rs.connected_state WHEN 1 THEN 1 ELSE 0 END AS float) AS connected
+      FROM sys.dm_hadr_availability_replica_states rs
+      JOIN sys.availability_replicas ar ON ar.replica_id = rs.replica_id
+      JOIN sys.availability_groups ag ON ag.group_id = rs.group_id
+  - query_name: dbreplicas
+    query: |
+      SELECT ag.name AS ag, ar.replica_server_name AS replica,
+             ISNULL(DB_NAME(drs.database_id), CAST(drs.database_id AS nvarchar(10))) AS [database],
+             ISNULL(drs.synchronization_state_desc, N'UNKNOWN') AS sync_state,
+             CAST(CASE drs.synchronization_health WHEN 2 THEN 1 ELSE 0 END AS float) AS healthy,
+             CAST(ISNULL(drs.log_send_queue_size, 0) AS float) * 1024 AS send_queue,
+             CAST(ISNULL(drs.redo_queue_size, 0) AS float) * 1024 AS redo_queue
+      FROM sys.dm_hadr_database_replica_states drs
+      JOIN sys.availability_replicas ar ON ar.replica_id = drs.replica_id
+      JOIN sys.availability_groups ag ON ag.group_id = drs.group_id

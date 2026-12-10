@@ -1,0 +1,44 @@
+# Third values file for prom-stack (helm upgrade ... -f prom-stack-values.yaml -f prom-stack-email.yaml -f prom-stack-scrapeconfig.yaml).
+# Helm merges these keys into prometheus.prometheusSpec from prom-stack-values.yaml - nothing there is replaced.
+prometheus:
+  prometheusSpec:
+    # pick up ScrapeConfig objects labelled release: prom-stack (Windows servers: windows-targets.yaml)
+    scrapeConfigSelector:
+      matchLabels:
+        release: prom-stack
+    scrapeConfigNamespaceSelector: {}
+
+    # Off-site copy of the KEY health metrics to Grafana Cloud (free tier: 10k series, 14 days).
+    # Everything else stays on-prem only. If the cluster or HQ goes down, Grafana Cloud still has the
+    # last data and alerts that it has stopped arriving. Credentials: Secret monitoring/grafana-cloud.
+    remoteWrite:
+      - name: grafana-cloud
+        url: https://prometheus-prod-55-prod-gb-south-1.grafana.net/api/prom/push
+        basicAuth:
+          username: {name: grafana-cloud, key: username}
+          password: {name: grafana-cloud, key: password}
+        queueConfig:
+          maxSamplesPerSend: 2000
+          capacity: 10000
+        writeRelabelConfigs:
+          # only these metrics leave the building
+          - sourceLabels: [__name__]
+            action: keep
+            regex: >-
+              up|ALERTS|kube_node_status_condition|kube_node_info|kube_deployment_status_replicas_available|kube_deployment_spec_replicas|probe_success|probe_ssl_earliest_cert_expiry|node_filesystem_avail_bytes|node_filesystem_size_bytes|node_load5|node_memory_MemAvailable_bytes|node_memory_MemTotal_bytes|cabi:.*|aks_perf_last_run_timestamp|windows_os_info|windows_service_state|cabi_reboot_pending_any|cabi_health_.*|veeam_job_last_result|veeam_repo_free_bytes|veeam_repo_capacity_bytes|veeam_up|wug_device_up|wug_up|uptimerobot_monitor_up|uptimerobot_up|etcd_server_has_leader|longhorn_volume_robustness|nginx_ingress_controller_config_last_reload_successful
+          # keep it small: only firing alerts, real disks, running-state of services, available deployments in prod-like namespaces
+          - sourceLabels: [__name__, alertstate]
+            regex: ALERTS;pending
+            action: drop
+          - sourceLabels: [__name__, fstype]
+            regex: node_filesystem_.*;(tmpfs|overlay|squashfs|nsfs|fuse.*)
+            action: drop
+          - sourceLabels: [__name__, state]
+            regex: windows_service_state;(start pending|stop pending|continue pending|pause pending|paused|unknown)
+            action: drop
+          - sourceLabels: [__name__, namespace]
+            regex: kube_deployment_.*;(?i).*(dev|staging|test|sandbox|uat|demo).*
+            action: drop
+          # labels nobody needs off-site
+          - regex: (pod|container|endpoint|service|uid|image|image_id|container_id|prometheus_replica)
+            action: labeldrop

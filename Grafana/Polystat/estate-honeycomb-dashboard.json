@@ -1,0 +1,595 @@
+{
+  "uid": "cabi-estate-honeycomb",
+  "title": "Estate Honeycomb",
+  "description": "One hexagon per server, node, site and device - green, amber or red.",
+  "tags": [
+    "cabi",
+    "estate",
+    "overview"
+  ],
+  "timezone": "browser",
+  "editable": true,
+  "refresh": "1m",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "schemaVersion": 39,
+  "graphTooltip": 0,
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "Service Health Overview",
+      "type": "link",
+      "url": "/d/cabi-overview"
+    },
+    {
+      "title": "Alerts",
+      "type": "link",
+      "url": "/d/cabi-alerts"
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 8
+      },
+      "description": "How to read this dashboard.",
+      "options": {
+        "mode": "markdown",
+        "content": "**What it's for:** the whole estate at a glance. Each hexagon is one server, Kubernetes node, website or network device. Look for amber or red, then click it to open the detail dashboard.\n\n| Area | Red (problem) | Amber (warning) | Data |\n|---|---|---|---|\n| Windows servers | not reporting, a disk under 5% free | a disk under 15%, CPU over 90% or memory over 95% for 30 min | windows_exporter |\n| Linux servers | not reporting, a disk under 5%, a read-only filesystem, MarkLogic stopped | a disk under 15%, CPU over 90% or memory over 95% for 30 min | node_exporter |\n| Kubernetes nodes | node not Ready | memory, disk or PID pressure | kube-state-metrics |\n| Websites | check failing, certificate expires within 3 days | certificate expires within 14 days | blackbox |\n| Network devices | down in WhatsUp Gold | some monitors down, or state unknown (maintenance shows green) | WhatsUp Gold, every 2 min |\n\nSame limits as the email alerts, but shown straight away (alerts wait 10-30 minutes). Built with the Polystat plugin."
+      }
+    },
+    {
+      "id": 2,
+      "type": "grafana-polystat-panel",
+      "title": "Windows servers",
+      "description": "One hexagon per Windows server reporting to Prometheus (job=\"windows\").\n\n**Green** = OK \u00b7 **amber** = warning \u00b7 **red** = problem. Hover a hexagon for its name and score; click to open the detail dashboard. Problems are sorted first.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 11
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "refId": "A",
+          "expr": "label_replace(max by (instance) (\n    label_replace(2 * (max by (instance) (up{job=\"windows\"}) == bool 0), \"check\", \"down\", \"\", \"\")\n  or label_replace(2 * (min by (instance) (cabi:windows_disk_free:percent) < bool 5), \"check\", \"disk_crit\", \"\", \"\")\n  or label_replace(min by (instance) (cabi:windows_disk_free:percent) < bool 15, \"check\", \"disk_low\", \"\", \"\")\n  or label_replace(max by (instance) (avg_over_time(cabi:windows_cpu_used:percent[30m])) > bool 90, \"check\", \"cpu\", \"\", \"\")\n  or label_replace(max by (instance) (avg_over_time(cabi:windows_memory_used:percent[30m])) > bool 95, \"check\", \"memory\", \"\", \"\")\n), \"name\", \"$1\", \"instance\", \"(\\\\d+\\\\.\\\\d+\\\\.\\\\d+\\\\.\\\\d+|[^.:]+).*\")",
+          "legendFormat": "{{name}}",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "links": [
+        {
+          "title": "Open the detail dashboard",
+          "url": "/d/cabi-windows?${__url_time_range}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "autoSizeColumns": true,
+        "autoSizeRows": true,
+        "autoSizePolygons": false,
+        "globalPolygonSize": 34,
+        "layoutDisplayLimit": 300,
+        "layoutNumColumns": 12,
+        "layoutNumRows": 12,
+        "globalShape": "hexagon_pointed_top",
+        "globalPolygonBorderSize": 2,
+        "globalPolygonBorderColor": "rgba(0, 0, 0, 0)",
+        "globalGradientsEnabled": false,
+        "globalFillColor": "#2f6b3a",
+        "globalOperator": "current",
+        "globalDecimals": 0,
+        "globalUnitFormat": "none",
+        "globalDisplayMode": "all",
+        "globalShowValueEnabled": false,
+        "globalAutoScaleFonts": true,
+        "globalFontSize": 12,
+        "globalTextFontFamily": "Roboto",
+        "globalTextFontAutoColorEnabled": true,
+        "globalTextFontColor": "#ffffff",
+        "ellipseEnabled": true,
+        "ellipseCharacters": 14,
+        "globalThresholdsConfig": [
+          {
+            "color": "#2f6b3a",
+            "state": 0,
+            "value": 0
+          },
+          {
+            "color": "#8a6d1a",
+            "state": 1,
+            "value": 1
+          },
+          {
+            "color": "#8e2b2b",
+            "state": 2,
+            "value": 2
+          }
+        ],
+        "globalClickthrough": "/d/cabi-windows",
+        "globalClickthroughNewTabEnabled": false,
+        "globalClickthroughSanitizedEnabled": true,
+        "globalTooltipsEnabled": true,
+        "globalTooltipsShowTimestampEnabled": true,
+        "globalTooltipsFontFamily": "Roboto",
+        "globalShowTooltipColumnHeadersEnabled": true,
+        "tooltipDisplayMode": "all",
+        "tooltipDisplayTextTriggeredEmpty": "OK",
+        "tooltipPrimarySortByField": "thresholdLevel",
+        "tooltipPrimarySortDirection": 2,
+        "tooltipSecondarySortByField": "name",
+        "tooltipSecondarySortDirection": 1,
+        "sortByField": "thresholdLevel",
+        "sortByDirection": 2,
+        "compositeConfig": {
+          "enabled": false,
+          "composites": [],
+          "animationSpeed": "2500"
+        },
+        "overrideConfig": {
+          "overrides": []
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "grafana-polystat-panel",
+      "title": "Linux servers",
+      "description": "One hexagon per Linux server with node_exporter (job=\"linux\"), including the MarkLogic hosts.\n\n**Green** = OK \u00b7 **amber** = warning \u00b7 **red** = problem. Hover a hexagon for its name and score; click to open the detail dashboard. Problems are sorted first.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 11
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "refId": "A",
+          "expr": "label_replace(max by (instance) (\n    label_replace(2 * (max by (instance) (up{job=\"linux\"}) == bool 0), \"check\", \"down\", \"\", \"\")\n  or label_replace(2 * (min by (instance) (cabi:linux_disk_free:percent) < bool 5), \"check\", \"disk_crit\", \"\", \"\")\n  or label_replace(2 * (max by (instance) (node_filesystem_readonly{job=\"linux\",fstype=~\"xfs|ext4|ext3|btrfs\"}) == bool 1), \"check\", \"read_only\", \"\", \"\")\n  or label_replace(2 * (max by (instance) (node_systemd_unit_state{job=\"linux\",name=\"MarkLogic.service\",state=\"active\"}) == bool 0), \"check\", \"marklogic\", \"\", \"\")\n  or label_replace(min by (instance) (cabi:linux_disk_free:percent) < bool 15, \"check\", \"disk_low\", \"\", \"\")\n  or label_replace(max by (instance) (avg_over_time(cabi:linux_cpu_used:percent[30m])) > bool 90, \"check\", \"cpu\", \"\", \"\")\n  or label_replace(max by (instance) (avg_over_time(cabi:linux_memory_used:percent[30m])) > bool 95, \"check\", \"memory\", \"\", \"\")\n), \"name\", \"$1\", \"instance\", \"(\\\\d+\\\\.\\\\d+\\\\.\\\\d+\\\\.\\\\d+|[^.:]+).*\")",
+          "legendFormat": "{{name}}",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "links": [
+        {
+          "title": "Open the detail dashboard",
+          "url": "/d/cabi-linux?${__url_time_range}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "autoSizeColumns": true,
+        "autoSizeRows": true,
+        "autoSizePolygons": false,
+        "globalPolygonSize": 34,
+        "layoutDisplayLimit": 300,
+        "layoutNumColumns": 12,
+        "layoutNumRows": 12,
+        "globalShape": "hexagon_pointed_top",
+        "globalPolygonBorderSize": 2,
+        "globalPolygonBorderColor": "rgba(0, 0, 0, 0)",
+        "globalGradientsEnabled": false,
+        "globalFillColor": "#2f6b3a",
+        "globalOperator": "current",
+        "globalDecimals": 0,
+        "globalUnitFormat": "none",
+        "globalDisplayMode": "all",
+        "globalShowValueEnabled": false,
+        "globalAutoScaleFonts": true,
+        "globalFontSize": 12,
+        "globalTextFontFamily": "Roboto",
+        "globalTextFontAutoColorEnabled": true,
+        "globalTextFontColor": "#ffffff",
+        "ellipseEnabled": true,
+        "ellipseCharacters": 14,
+        "globalThresholdsConfig": [
+          {
+            "color": "#2f6b3a",
+            "state": 0,
+            "value": 0
+          },
+          {
+            "color": "#8a6d1a",
+            "state": 1,
+            "value": 1
+          },
+          {
+            "color": "#8e2b2b",
+            "state": 2,
+            "value": 2
+          }
+        ],
+        "globalClickthrough": "/d/cabi-linux",
+        "globalClickthroughNewTabEnabled": false,
+        "globalClickthroughSanitizedEnabled": true,
+        "globalTooltipsEnabled": true,
+        "globalTooltipsShowTimestampEnabled": true,
+        "globalTooltipsFontFamily": "Roboto",
+        "globalShowTooltipColumnHeadersEnabled": true,
+        "tooltipDisplayMode": "all",
+        "tooltipDisplayTextTriggeredEmpty": "OK",
+        "tooltipPrimarySortByField": "thresholdLevel",
+        "tooltipPrimarySortDirection": 2,
+        "tooltipSecondarySortByField": "name",
+        "tooltipSecondarySortDirection": 1,
+        "sortByField": "thresholdLevel",
+        "sortByDirection": 2,
+        "compositeConfig": {
+          "enabled": false,
+          "composites": [],
+          "animationSpeed": "2500"
+        },
+        "overrideConfig": {
+          "overrides": []
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "grafana-polystat-panel",
+      "title": "Kubernetes nodes (on-prem)",
+      "description": "One hexagon per node in the on-prem cluster.\n\n**Green** = OK \u00b7 **amber** = warning \u00b7 **red** = problem. Hover a hexagon for its name and score; click to open the detail dashboard. Problems are sorted first.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "refId": "A",
+          "expr": "max by (node) (\n    label_replace(2 * (max by (node) (cabi:k8s_node_ready) == bool 0), \"check\", \"not_ready\", \"\", \"\")\n  or label_replace(max by (node) (cabi:k8s_node_pressure:count) > bool 0, \"check\", \"pressure\", \"\", \"\")\n)",
+          "legendFormat": "{{node}}",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "links": [
+        {
+          "title": "Open the detail dashboard",
+          "url": "/d/cabi-k8s-health?${__url_time_range}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "autoSizeColumns": true,
+        "autoSizeRows": true,
+        "autoSizePolygons": false,
+        "globalPolygonSize": 34,
+        "layoutDisplayLimit": 300,
+        "layoutNumColumns": 12,
+        "layoutNumRows": 12,
+        "globalShape": "hexagon_pointed_top",
+        "globalPolygonBorderSize": 2,
+        "globalPolygonBorderColor": "rgba(0, 0, 0, 0)",
+        "globalGradientsEnabled": false,
+        "globalFillColor": "#2f6b3a",
+        "globalOperator": "current",
+        "globalDecimals": 0,
+        "globalUnitFormat": "none",
+        "globalDisplayMode": "all",
+        "globalShowValueEnabled": false,
+        "globalAutoScaleFonts": true,
+        "globalFontSize": 12,
+        "globalTextFontFamily": "Roboto",
+        "globalTextFontAutoColorEnabled": true,
+        "globalTextFontColor": "#ffffff",
+        "ellipseEnabled": true,
+        "ellipseCharacters": 14,
+        "globalThresholdsConfig": [
+          {
+            "color": "#2f6b3a",
+            "state": 0,
+            "value": 0
+          },
+          {
+            "color": "#8a6d1a",
+            "state": 1,
+            "value": 1
+          },
+          {
+            "color": "#8e2b2b",
+            "state": 2,
+            "value": 2
+          }
+        ],
+        "globalClickthrough": "/d/cabi-k8s-health",
+        "globalClickthroughNewTabEnabled": false,
+        "globalClickthroughSanitizedEnabled": true,
+        "globalTooltipsEnabled": true,
+        "globalTooltipsShowTimestampEnabled": true,
+        "globalTooltipsFontFamily": "Roboto",
+        "globalShowTooltipColumnHeadersEnabled": true,
+        "tooltipDisplayMode": "all",
+        "tooltipDisplayTextTriggeredEmpty": "OK",
+        "tooltipPrimarySortByField": "thresholdLevel",
+        "tooltipPrimarySortDirection": 2,
+        "tooltipSecondarySortByField": "name",
+        "tooltipSecondarySortDirection": 1,
+        "sortByField": "thresholdLevel",
+        "sortByDirection": 2,
+        "compositeConfig": {
+          "enabled": false,
+          "composites": [],
+          "animationSpeed": "2500"
+        },
+        "overrideConfig": {
+          "overrides": []
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "grafana-polystat-panel",
+      "title": "Websites and internal sites",
+      "description": "One hexagon per URL checked by the blackbox exporter.\n\n**Green** = OK \u00b7 **amber** = warning \u00b7 **red** = problem. Hover a hexagon for its name and score; click to open the detail dashboard. Problems are sorted first.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 19,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "refId": "A",
+          "expr": "max by (instance) (\n    label_replace(2 * (max by (instance) (probe_success{job=~\".*blackbox.*\"}) == bool 0), \"check\", \"down\", \"\", \"\")\n  or label_replace(2 * (min by (instance) ((probe_ssl_earliest_cert_expiry{job=~\".*blackbox.*\"} - time()) / 86400) < bool 3), \"check\", \"cert_3d\", \"\", \"\")\n  or label_replace(min by (instance) ((probe_ssl_earliest_cert_expiry{job=~\".*blackbox.*\"} - time()) / 86400) < bool 14, \"check\", \"cert_14d\", \"\", \"\")\n)",
+          "legendFormat": "{{instance}}",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "links": [
+        {
+          "title": "Open the detail dashboard",
+          "url": "/d/cabi-overview?${__url_time_range}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "autoSizeColumns": true,
+        "autoSizeRows": true,
+        "autoSizePolygons": false,
+        "globalPolygonSize": 30,
+        "layoutDisplayLimit": 300,
+        "layoutNumColumns": 12,
+        "layoutNumRows": 12,
+        "globalShape": "hexagon_pointed_top",
+        "globalPolygonBorderSize": 2,
+        "globalPolygonBorderColor": "rgba(0, 0, 0, 0)",
+        "globalGradientsEnabled": false,
+        "globalFillColor": "#2f6b3a",
+        "globalOperator": "current",
+        "globalDecimals": 0,
+        "globalUnitFormat": "none",
+        "globalDisplayMode": "all",
+        "globalShowValueEnabled": false,
+        "globalAutoScaleFonts": true,
+        "globalFontSize": 12,
+        "globalTextFontFamily": "Roboto",
+        "globalTextFontAutoColorEnabled": true,
+        "globalTextFontColor": "#ffffff",
+        "ellipseEnabled": true,
+        "ellipseCharacters": 14,
+        "globalThresholdsConfig": [
+          {
+            "color": "#2f6b3a",
+            "state": 0,
+            "value": 0
+          },
+          {
+            "color": "#8a6d1a",
+            "state": 1,
+            "value": 1
+          },
+          {
+            "color": "#8e2b2b",
+            "state": 2,
+            "value": 2
+          }
+        ],
+        "globalClickthrough": "/d/cabi-overview",
+        "globalClickthroughNewTabEnabled": false,
+        "globalClickthroughSanitizedEnabled": true,
+        "globalTooltipsEnabled": true,
+        "globalTooltipsShowTimestampEnabled": true,
+        "globalTooltipsFontFamily": "Roboto",
+        "globalShowTooltipColumnHeadersEnabled": true,
+        "tooltipDisplayMode": "all",
+        "tooltipDisplayTextTriggeredEmpty": "OK",
+        "tooltipPrimarySortByField": "thresholdLevel",
+        "tooltipPrimarySortDirection": 2,
+        "tooltipSecondarySortByField": "name",
+        "tooltipSecondarySortDirection": 1,
+        "sortByField": "thresholdLevel",
+        "sortByDirection": 2,
+        "compositeConfig": {
+          "enabled": false,
+          "composites": [],
+          "animationSpeed": "2500"
+        },
+        "overrideConfig": {
+          "overrides": []
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "grafana-polystat-panel",
+      "title": "Network and other devices (WhatsUp Gold)",
+      "description": "One hexagon per device in WhatsUp Gold.\n\n**Green** = OK \u00b7 **amber** = warning \u00b7 **red** = problem. Hover a hexagon for its name and score; click to open the detail dashboard. Problems are sorted first.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 24,
+        "h": 14
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "refId": "A",
+          "expr": "max by (name) (\n    label_replace(2 * (max by (name) (wug_device_status) == bool 2), \"check\", \"down\", \"\", \"\")\n  or label_replace(max by (name) (wug_device_status) == bool 1, \"check\", \"partial\", \"\", \"\")\n  or label_replace(max by (name) (wug_device_status) == bool 4, \"check\", \"unknown\", \"\", \"\")\n)",
+          "legendFormat": "{{name}}",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "links": [
+        {
+          "title": "Open the detail dashboard",
+          "url": "/d/cabi-wug?${__url_time_range}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "autoSizeColumns": true,
+        "autoSizeRows": true,
+        "autoSizePolygons": false,
+        "globalPolygonSize": 28,
+        "layoutDisplayLimit": 300,
+        "layoutNumColumns": 12,
+        "layoutNumRows": 12,
+        "globalShape": "hexagon_pointed_top",
+        "globalPolygonBorderSize": 2,
+        "globalPolygonBorderColor": "rgba(0, 0, 0, 0)",
+        "globalGradientsEnabled": false,
+        "globalFillColor": "#2f6b3a",
+        "globalOperator": "current",
+        "globalDecimals": 0,
+        "globalUnitFormat": "none",
+        "globalDisplayMode": "all",
+        "globalShowValueEnabled": false,
+        "globalAutoScaleFonts": true,
+        "globalFontSize": 12,
+        "globalTextFontFamily": "Roboto",
+        "globalTextFontAutoColorEnabled": true,
+        "globalTextFontColor": "#ffffff",
+        "ellipseEnabled": true,
+        "ellipseCharacters": 14,
+        "globalThresholdsConfig": [
+          {
+            "color": "#2f6b3a",
+            "state": 0,
+            "value": 0
+          },
+          {
+            "color": "#8a6d1a",
+            "state": 1,
+            "value": 1
+          },
+          {
+            "color": "#8e2b2b",
+            "state": 2,
+            "value": 2
+          }
+        ],
+        "globalClickthrough": "/d/cabi-wug",
+        "globalClickthroughNewTabEnabled": false,
+        "globalClickthroughSanitizedEnabled": true,
+        "globalTooltipsEnabled": true,
+        "globalTooltipsShowTimestampEnabled": true,
+        "globalTooltipsFontFamily": "Roboto",
+        "globalShowTooltipColumnHeadersEnabled": true,
+        "tooltipDisplayMode": "all",
+        "tooltipDisplayTextTriggeredEmpty": "OK",
+        "tooltipPrimarySortByField": "thresholdLevel",
+        "tooltipPrimarySortDirection": 2,
+        "tooltipSecondarySortByField": "name",
+        "tooltipSecondarySortDirection": 1,
+        "sortByField": "thresholdLevel",
+        "sortByDirection": 2,
+        "compositeConfig": {
+          "enabled": false,
+          "composites": [],
+          "animationSpeed": "2500"
+        },
+        "overrideConfig": {
+          "overrides": []
+        }
+      }
+    }
+  ]
+}

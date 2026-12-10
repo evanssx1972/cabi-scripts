@@ -1,0 +1,46 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-k8s-backup-alerts
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+    - name: cabi.k8s-backups
+      rules:
+        - alert: AksBackupFailed
+          expr: max by (vault, instance, datasource) (aks_backup_last_job_result) == 2
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: "AKS backup of {{ $labels.datasource }} failed on its last run"
+            description: "Backup vault {{ $labels.vault }}, instance {{ $labels.instance }}. See the Backups dashboard (/d/cabi-backups) or the vault's Backup jobs in the Azure portal."
+        - alert: AksBackupNoRecentSuccess
+          expr: time() - max by (vault, instance, datasource) (aks_backup_last_success_timestamp) > 172800
+          for: 1h
+          labels: {severity: warning}
+          annotations:
+            summary: "No completed AKS backup of {{ $labels.datasource }} for {{ $value | humanizeDuration }}"
+            description: "Backup vault {{ $labels.vault }}. Check the backup policy schedule and the dataprotection extension pods in the cluster."
+        - alert: AksBackupNotProtected
+          expr: max by (vault, instance, datasource) (aks_backup_instance_protected) == 0
+          for: 1h
+          labels: {severity: warning}
+          annotations:
+            summary: "AKS backup instance {{ $labels.instance }} is not protected"
+            description: "Protection is stopped or in error in backup vault {{ $labels.vault }} - no new backups are being taken."
+        - alert: AksBackupCollectorDown
+          expr: time() - max(aks_backup_collector_last_run_timestamp) > 10800 or max(aks_backup_up) == 0
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: "Grafana is not getting AKS backup data"
+            description: "Check /home/its/aks-health/aks-backup.log on kubernetes-master-01 and that the az login is still valid."
+        - alert: LonghornBackupError
+          expr: count by (volume) (longhorn_backup_state{cluster=""} == 4) > 0
+          for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: "Longhorn volume {{ $labels.volume }} has {{ $value }} backup(s) in Error state"
+            description: "Check the volume's backups in the Longhorn UI and the backup target."

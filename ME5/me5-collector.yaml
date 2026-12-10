@@ -1,0 +1,40 @@
+# Dell PowerVault ME5 -> Pushgateway collector (job="me5"), every 5 minutes. Read-only (Monitor-role user).
+# Secret me5-collector-creds (key me5.env: ME5_URL, ME5_USER, ME5_PASS, ME5_NAME) and ConfigMap me5-collector-script
+# are created by install-me5-collector.sh. Needs: nodes (10.10.4.0/24) -> ME5 management IP, TCP 443.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: me5-collector
+  namespace: monitoring
+  labels: {app.kubernetes.io/name: me5-collector}
+spec:
+  schedule: "2-59/5 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 240
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels: {app.kubernetes.io/name: me5-collector}
+        spec:
+          restartPolicy: Never
+          serviceAccountName: cabi-collector
+          automountServiceAccountToken: false
+          containers:
+          - name: collector
+            image: alpine:3.20
+            command: ["sh", "-c", "apk add -q --no-cache bash curl jq coreutils >/dev/null && bash /scripts/me5-metrics.sh"]
+            env:
+            - {name: ENVF, value: /creds/me5.env}
+            - {name: PUSHGATEWAY_URL, value: "http://pushgateway.monitoring.svc:9091"}
+            resources: {requests: {cpu: 20m, memory: 32Mi}, limits: {memory: 128Mi}}
+            volumeMounts:
+            - {name: script, mountPath: /scripts, readOnly: true}
+            - {name: creds, mountPath: /creds, readOnly: true}
+          volumes:
+          - {name: script, configMap: {name: me5-collector-script}}
+          - {name: creds, secret: {secretName: me5-collector-creds}}

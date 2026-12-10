@@ -1,0 +1,22 @@
+# Node status for the Grafana Cloud keep-alive dashboard, as summary series.
+# Grafana Cloud bills "Kubernetes Monitoring host hours" for every node it sees in kube-state-metrics
+# (kube_node_*, kube_deployment_* ...). Sending these cabi:* results instead of the raw kube_* metrics
+# keeps the same tiles working without counting the 11 on-prem nodes as billable hosts.
+# Apply: kubectl apply -f cloud-node-rules.yaml
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-cloud-keepalive-nodes
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+    - name: cabi.cloud-k8s-nodes
+      rules:
+        # 1 = Ready, 0 = not Ready (one series per node)
+        - record: cabi:k8s_node_ready
+          expr: max by (node) (kube_node_status_condition{condition="Ready",status="true"})
+        # number of Memory/Disk/PID pressure conditions currently true on the node (0 = fine)
+        - record: cabi:k8s_node_pressure:count
+          expr: sum by (node) (kube_node_status_condition{condition=~"MemoryPressure|DiskPressure|PIDPressure",status="true"})

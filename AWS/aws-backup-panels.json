@@ -1,0 +1,574 @@
+[
+ {
+  "id": 1201,
+  "type": "row",
+  "title": "AWS - EBS snapshots (Juno-Compendium and other EC2 servers)",
+  "collapsed": false,
+  "gridPos": {
+   "x": 0,
+   "y": 0,
+   "w": 24,
+   "h": 1
+  },
+  "panels": []
+ },
+ {
+  "id": 1202,
+  "type": "stat",
+  "title": "Disks tagged for backup",
+  "description": "AWS disks with a Backup tag (the snapshot policy picks these up).",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 0,
+   "y": 1,
+   "w": 4,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "count(max by (region, volume_id) (aws_ebs_volume_info{job=\"aws\",backup_tag!=\"\"})) or vector(0)",
+    "instant": true
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "none",
+    "decimals": 0,
+    "noValue": "-",
+    "mappings": [],
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "blue",
+       "value": null
+      }
+     ]
+    }
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "none",
+   "textMode": "value",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 1203,
+  "type": "stat",
+  "title": "Backed up in last 26h",
+  "description": "Tagged disks with a completed snapshot in the last 26 hours.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 4,
+   "y": 1,
+   "w": 4,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "count(((time() - max by (region, volume_id) (aws_ebs_snapshot_latest_timestamp{job=\"aws\"})) / 3600) < 26 and on (region, volume_id) max by (region, volume_id) (aws_ebs_volume_info{job=\"aws\",backup_tag!=\"\"})) or vector(0)",
+    "instant": true
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "none",
+    "decimals": 0,
+    "noValue": "-",
+    "mappings": [],
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "blue",
+       "value": null
+      }
+     ]
+    }
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "none",
+   "textMode": "value",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 1204,
+  "type": "stat",
+  "title": "Oldest latest snapshot",
+  "description": "Hours since the latest snapshot of the worst tagged disk. Daily policy at 01:00 UTC, so normally under 24.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 8,
+   "y": 1,
+   "w": 4,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max(((time() - max by (region, volume_id) (aws_ebs_snapshot_latest_timestamp{job=\"aws\"})) / 3600) and on (region, volume_id) max by (region, volume_id) (aws_ebs_volume_info{job=\"aws\",backup_tag!=\"\"}))",
+    "instant": true
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "h",
+    "decimals": 1,
+    "noValue": "-",
+    "mappings": [],
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "green",
+       "value": null
+      },
+      {
+       "color": "orange",
+       "value": 26
+      },
+      {
+       "color": "red",
+       "value": 50
+      }
+     ]
+    }
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "none",
+   "textMode": "value",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 1205,
+  "type": "stat",
+  "title": "Snapshot policies enabled",
+  "description": "Data Lifecycle Manager policies that are enabled.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 12,
+   "y": 1,
+   "w": 4,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "sum(aws_dlm_policy_enabled{job=\"aws\"}) / count(aws_dlm_policy_enabled{job=\"aws\"})",
+    "instant": true
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "percentunit",
+    "decimals": 0,
+    "noValue": "-",
+    "mappings": [],
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "red",
+       "value": null
+      },
+      {
+       "color": "green",
+       "value": 1
+      }
+     ]
+    }
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "none",
+   "textMode": "value",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 1206,
+  "type": "stat",
+  "title": "Recycle Bin keeps",
+  "description": "Days a deleted or expired snapshot can still be recovered from the Recycle Bin.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 16,
+   "y": 1,
+   "w": 4,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max(aws_rbin_rule_retention_days{job=\"aws\"})",
+    "instant": true
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "d",
+    "decimals": 0,
+    "noValue": "no rule",
+    "mappings": [],
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "red",
+       "value": null
+      },
+      {
+       "color": "green",
+       "value": 1
+      }
+     ]
+    }
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "none",
+   "textMode": "value",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 1207,
+  "type": "stat",
+  "title": "AWS data age",
+  "description": "How long ago the AWS collector last ran (every 15 minutes).",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 20,
+   "y": 1,
+   "w": 4,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "time() - max(aws_collector_last_run_timestamp{job=\"aws\"})",
+    "instant": true
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "s",
+    "decimals": 0,
+    "noValue": "no data",
+    "mappings": [],
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "green",
+       "value": null
+      },
+      {
+       "color": "orange",
+       "value": 1800
+      },
+      {
+       "color": "red",
+       "value": 3600
+      }
+     ]
+    }
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "none",
+   "textMode": "value",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 1208,
+  "type": "table",
+  "title": "AWS disks and their snapshots",
+  "description": "Every EBS disk: which server, its Backup tag, size, the latest completed snapshot and how many are kept. A tagged disk without a recent snapshot is not backed up.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 0,
+   "y": 5,
+   "w": 24,
+   "h": 7
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max by (region, volume_id, instance_id, device, backup_tag) (aws_ebs_volume_info{job=\"aws\"})",
+    "instant": true,
+    "format": "table"
+   },
+   {
+    "refId": "B",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max by (region, volume_id) (aws_ebs_snapshot_latest_timestamp{job=\"aws\"}) * 1000",
+    "instant": true,
+    "format": "table"
+   },
+   {
+    "refId": "C",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max by (region, volume_id) (aws_ebs_snapshot_count{job=\"aws\"})",
+    "instant": true,
+    "format": "table"
+   },
+   {
+    "refId": "D",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max by (instance_id, name) (aws_ec2_instance_info{job=\"aws\"})",
+    "instant": true,
+    "format": "table"
+   }
+  ],
+  "transformations": [
+   {
+    "id": "merge",
+    "options": {}
+   },
+   {
+    "id": "filterFieldsByName",
+    "options": {
+     "include": {
+      "names": [
+       "name",
+       "instance_id",
+       "volume_id",
+       "device",
+       "backup_tag",
+       "Value #A",
+       "Value #B",
+       "Value #C",
+       "region"
+      ]
+     }
+    }
+   },
+   {
+    "id": "organize",
+    "options": {
+     "renameByName": {
+      "name": "Server",
+      "instance_id": "Instance",
+      "volume_id": "Disk",
+      "device": "Device",
+      "backup_tag": "Backup tag",
+      "Value #A": "Size",
+      "Value #B": "Latest snapshot",
+      "Value #C": "Snapshots kept",
+      "region": "Region"
+     },
+     "indexByName": {
+      "name": 0,
+      "instance_id": 1,
+      "volume_id": 2,
+      "device": 3,
+      "backup_tag": 4,
+      "Value #A": 5,
+      "Value #B": 6,
+      "Value #C": 7,
+      "region": 8
+     }
+    }
+   }
+  ],
+  "options": {
+   "showHeader": true,
+   "cellHeight": "sm",
+   "sortBy": [
+    {
+     "displayName": "Server",
+     "desc": false
+    }
+   ],
+   "footer": {
+    "show": false
+   }
+  },
+  "fieldConfig": {
+   "defaults": {
+    "custom": {
+     "align": "left",
+     "filterable": true
+    },
+    "noValue": "Nothing to show"
+   },
+   "overrides": [
+    {
+     "matcher": {
+      "id": "byName",
+      "options": "Size"
+     },
+     "properties": [
+      {
+       "id": "unit",
+       "value": "decgbytes"
+      }
+     ]
+    },
+    {
+     "matcher": {
+      "id": "byName",
+      "options": "Latest snapshot"
+     },
+     "properties": [
+      {
+       "id": "unit",
+       "value": "dateTimeFromNow"
+      }
+     ]
+    },
+    {
+     "matcher": {
+      "id": "byName",
+      "options": "Backup tag"
+     },
+     "properties": [
+      {
+       "id": "noValue",
+       "value": "none - not backed up"
+      }
+     ]
+    }
+   ]
+  }
+ }
+]

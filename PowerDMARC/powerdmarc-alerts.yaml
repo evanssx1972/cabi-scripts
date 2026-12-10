@@ -1,0 +1,47 @@
+# Alerts from the PowerDMARC collector (job="powerdmarc"). Applied by install-powerdmarc-collector.sh.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-powerdmarc
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+  - name: cabi.powerdmarc
+    rules:
+    - alert: DmarcComplianceLow
+      expr: max by (domain) (powerdmarc_dmarc_pass_percent) < 95 and on (domain) max by (domain) (powerdmarc_volume_total) > 200
+      for: 2h
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "Only {{ $value | printf \"%.1f\" }}% of mail from {{ $labels.domain }} passes DMARC (7 days)"
+        description: "A legitimate sender may have lost its SPF/DKIM alignment, or someone is spoofing the domain. See SOC > Email > DMARC sending sources (status failed)."
+    - alert: DmarcNewFailingSource
+      expr: (max by (domain, source) (powerdmarc_source_dmarc_fail{status="failed"}) > 50 unless max by (domain, source) (powerdmarc_source_dmarc_fail{status="failed"} offset 1d)) and on () (count(powerdmarc_source_dmarc_fail offset 1d) > 0)
+      for: 1h
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "New source failing DMARC for {{ $labels.domain }}: {{ $labels.source }} ({{ $value }} messages in 7 days)"
+        description: "If {{ $labels.source }} is a service CABI uses, fix its SPF/DKIM; if not, it is impersonating {{ $labels.domain }}. Details in PowerDMARC > Aggregate reports > Per sending source."
+    - alert: DmarcPolicyNotEnforced
+      expr: max by (domain, p) (powerdmarc_dmarc_policy) <= 0
+      for: 6h
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "{{ $labels.domain }} DMARC policy is '{{ $labels.p }}' - the domain can be spoofed"
+        description: "p=none (or no DMARC record) tells receivers to deliver spoofed mail anyway. Move to p=quarantine, then p=reject, once PowerDMARC shows all legitimate senders passing."
+    - alert: DmarcRecordIncorrect
+      expr: max by (domain) (powerdmarc_domain_record_correct) == 0
+      for: 6h
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "PowerDMARC reports the DMARC record for {{ $labels.domain }} is not correct"
+        description: "Check the domain in PowerDMARC (Domains) - a broken record means reports stop and the policy may not be applied."
+    - alert: PowerDmarcCollectorStale
+      expr: time() - max(powerdmarc_collector_last_run_timestamp) > 10800 or max(powerdmarc_up) == 0
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "Grafana is not getting PowerDMARC data"
+        description: "kubectl -n monitoring get jobs -l cabi/collector=powerdmarc ; kubectl -n monitoring logs job/<latest>. Common causes: token expired or revoked."

@@ -1,0 +1,39 @@
+# Alerts on the existing Freshservice collector (job="freshservice", workspace="4" - see README-freshservice-dashboard.md).
+# Apply: kubectl apply -f freshservice-alerts.yaml
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-freshservice-alerts
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+    - name: cabi.freshservice
+      rules:
+        - alert: FreshserviceUrgentTicketUnassigned
+          expr: |
+            count by (group, priority) (
+              (time() - freshservice_open_ticket_created_timestamp{workspace="4"} > 1800)
+              * on (id) group_left (group, priority) freshservice_open_ticket{workspace="4", agent="Unassigned", priority=~"Urgent|High"}
+            ) > 0
+          for: 10m
+          keep_firing_for: 30m
+          labels: {severity: warning, team: helpdesk}
+          annotations:
+            summary: "{{ $value }} {{ $labels.priority }} ticket(s) in {{ $labels.group }} unassigned for over 30 minutes"
+            description: "Assign an agent in Freshservice. Dashboard: /d/cabi-freshservice"
+        - alert: FreshserviceOverdueBacklogHigh
+          expr: sum(freshservice_open_ticket_overdue{workspace="4"}) > 25
+          for: 2h
+          labels: {severity: info, team: helpdesk}
+          annotations:
+            summary: "{{ $value }} open IT tickets are past their due time"
+            description: "Dashboard only (info) until the normal level is known - then raise to warning. /d/cabi-freshservice"
+        - alert: FreshserviceCollectorDown
+          expr: time() - max(freshservice_collector_last_run_timestamp{workspace="4"}) > 1800 or max(freshservice_up{workspace="4"}) == 0
+          for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: "Grafana is not getting Freshservice data"
+            description: "kubectl -n monitoring get jobs | grep freshservice, then kubectl -n monitoring logs job/<name>. The collector uses Steve's personal API key - it stops if that key is reset."

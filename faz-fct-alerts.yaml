@@ -1,0 +1,35 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-forticlient-alerts
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+    - name: cabi.forticlient
+      rules:
+        - alert: FortiClientProtectionProblem
+          # FortiClient reporting protection switched off or a security engine not running, on any endpoint in the last 24h
+          expr: |
+            sum(fct_system_event_top_msg_endpoints{msg=~"(?i).*(protection disabled|is disabled|not running|stopped).*"}) > 0
+            or sum(fct_security_events_by_endpoint_24h) > 0 and sum(fct_security_events_24h{eventtype=~"(?i)error|virus|malware|infected|quarantine.*"}) > 0
+          for: 30m
+          labels: {severity: info, team: security}
+          annotations:
+            summary: "FortiClient reports protection problems or detections on endpoints"
+            description: "See the FortiClient dashboard (/d/cabi-forticlient) - 'Security events' and 'Most reported system messages'. Tune this rule once the normal messages are known."
+        - alert: FortiClientEndpointsSilent
+          expr: count(((time() - max by (hostname) (fct_endpoint_last_seen_timestamp)) > 259200) < 2592000) >= 25
+          for: 1h
+          labels: {severity: info, team: security}
+          annotations:
+            summary: "{{ $value }} FortiClient endpoints have not reported for over 3 days"
+            description: "Seen by FortiAnalyzer in the last 30 days but not in the last 3. Could be laptops switched off, or FortiClient removed/broken. List: /d/cabi-forticlient."
+        - alert: FortiClientCollectorDown
+          expr: time() - max(fct_collector_last_run_timestamp) > 5400 or max(fct_up) == 0
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: "Grafana is not getting FortiClient data from FortiAnalyzer"
+            description: "Check the latest forticlient-collector job log. The svc-grafana profile needs log-viewer read-write for log search."

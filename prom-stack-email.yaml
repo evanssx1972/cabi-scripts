@@ -1,0 +1,195 @@
+alertmanager:
+  alertmanagerSpec:
+    retention: 192h   # > weekly repeat_interval, so weekly reminders really are weekly
+  templateFiles:
+    cabi.tmpl: |-
+      {{/* ---------- CABI alert emails ---------- */}}
+      {{ define "cabi.where" }}{{ if .Labels.hostname }}{{ .Labels.hostname }}{{ else if .Labels.server }}{{ .Labels.server }}{{ with .Labels.job_name }} - {{ . }}{{ end }}{{ else if .Labels.repo }}{{ .Labels.repo }}{{ else if .Labels.job_name }}{{ .Labels.job_name }}{{ else if .Labels.host }}{{ .Labels.host }}{{ else if .Labels.pod }}{{ .Labels.namespace }}/{{ .Labels.pod }}{{ else if .Labels.deployment }}{{ .Labels.namespace }}/{{ .Labels.deployment }}{{ else if .Labels.persistentvolumeclaim }}{{ .Labels.namespace }}/{{ .Labels.persistentvolumeclaim }}{{ else if .Labels.node }}{{ .Labels.node }}{{ else if .Labels.instance }}{{ reReplaceAll "^https?://" "" .Labels.instance | reReplaceAll ":[0-9]+$" "" }}{{ else if .Labels.namespace }}{{ .Labels.namespace }}{{ else if .Labels.name }}{{ .Labels.name }}{{ else }}-{{ end }}{{ with .Labels.volume }} {{ . }}{{ end }}{{ with .Labels.name }}{{ if or $.Labels.hostname $.Labels.instance }} ({{ . }}){{ end }}{{ end }}{{ end }}
+
+      {{ define "cabi.dashurl" }}{{ $a := .CommonLabels.alertname }}{{ if match "^Windows" $a }}https://internal-grafana.cabi.org/d/cabi-windows{{ else if match "^(Veeam|AksBackup|LonghornBackup|EtcdBackup)" $a }}https://internal-grafana.cabi.org/d/cabi-backups{{ else if match "^Wug" $a }}https://internal-grafana.cabi.org/d/cabi-wug{{ else if match "^UptimeRobot" $a }}https://internal-grafana.cabi.org/d/cabi-uptimerobot{{ else if match "^VMware" $a }}https://internal-grafana.cabi.org/d/cabi-vmware{{ else if match "^Ms" $a }}https://internal-grafana.cabi.org/d/cabi-ms-security{{ else if match "^Faz" $a }}https://internal-grafana.cabi.org/d/cabi-fortianalyzer{{ else if match "^(FortiClient|Ems)" $a }}https://internal-grafana.cabi.org/d/cabi-forticlient{{ else if match "^TrendVisionOne" $a }}https://internal-grafana.cabi.org/d/cabi-tv1{{ else if match "^(Aks|AKS)" $a }}https://internal-grafana.cabi.org/d/cabi-aks-health{{ else if match "^(Site|Nginx)" $a }}https://internal-grafana.cabi.org/d/cabi-nginx{{ else if match "^App" $a }}https://internal-grafana.cabi.org/d/cabi-seq{{ else }}https://internal-grafana.cabi.org/d/cabi-k8s-health{{ end }}{{ end }}
+      {{ define "cabi.dashname" }}{{ $a := .CommonLabels.alertname }}{{ if match "^Windows" $a }}Windows Server Health{{ else if match "^(Veeam|AksBackup|LonghornBackup|EtcdBackup)" $a }}Backups{{ else if match "^Wug" $a }}WhatsUp Gold{{ else if match "^UptimeRobot" $a }}UptimeRobot{{ else if match "^VMware" $a }}VMware{{ else if match "^Ms" $a }}Microsoft Security{{ else if match "^Faz" $a }}FortiAnalyzer{{ else if match "^(FortiClient|Ems)" $a }}FortiClient{{ else if match "^TrendVisionOne" $a }}Trend Vision One{{ else if match "^(Aks|AKS)" $a }}AKS Health{{ else if match "^(Site|Nginx)" $a }}NGINX{{ else if match "^App" $a }}Seq application logs{{ else }}Kubernetes Health{{ end }}{{ end }}
+
+      {{ define "cabi.subject" }}{{ $l := .Alerts.Firing }}{{ if ne .Status "firing" }}{{ $l = .Alerts.Resolved }}{{ end }}{{ $n := len $l }}{{ if eq .Status "firing" }}[{{ .CommonLabels.severity | toUpper | reReplaceAll "^$" "ALERT" }}]{{ else }}[RESOLVED]{{ end }} {{ .CommonLabels.alertname }} - {{ if eq $n 1 }}{{ with (index $l 0).Annotations.summary }}{{ . }}{{ else }}{{ template "cabi.where" index $l 0 }}{{ end }}{{ else }}{{ $n }} {{ if eq .Status "firing" }}affected{{ else }}cleared{{ end }}: {{ range $i, $x := $l }}{{ if lt $i 3 }}{{ if $i }}, {{ end }}{{ template "cabi.where" $x }}{{ end }}{{ end }}{{ if gt $n 3 }} +{{ len (slice $l 3) }} more{{ end }}{{ end }}{{ end }}
+
+      {{ define "cabi.row" }}<tr style="vertical-align:top">
+      <td style="padding:6px 8px;border-bottom:1px solid #ddd;white-space:nowrap"><span style="color:#fff;background:{{ if eq .Status "resolved" }}#27ae60{{ else if eq .Labels.severity "critical" }}#c0392b{{ else }}#e67e22{{ end }};padding:2px 6px;border-radius:3px;font-size:11px">{{ if eq .Status "resolved" }}RESOLVED{{ else }}{{ .Labels.severity | toUpper }}{{ end }}</span></td>
+      <td style="padding:6px 8px;border-bottom:1px solid #ddd;white-space:nowrap"><b>{{ if and (match "^Windows" .Labels.alertname) .Labels.instance }}<a href="https://internal-grafana.cabi.org/d/cabi-windows?var-server={{ .Labels.instance }}" style="color:#222">{{ template "cabi.where" . }}</a>{{ else }}{{ template "cabi.where" . }}{{ end }}</b></td>
+      <td style="padding:6px 8px;border-bottom:1px solid #ddd">{{ .Annotations.summary }}{{ with .Annotations.description }}<br><span style="color:#555;font-size:12px">{{ . }}</span>{{ end }}{{ with .Annotations.runbook_url }}<br><a href="{{ . }}" style="font-size:12px">How to fix</a>{{ end }}</td>
+      <td style="padding:6px 8px;border-bottom:1px solid #ddd;white-space:nowrap;font-size:12px">{{ (.StartsAt | tz "Europe/London").Format "Mon 02 Jan 15:04" }}{{ if eq .Status "resolved" }}<br>ended {{ (.EndsAt | tz "Europe/London").Format "15:04" }}{{ else }}<br><span style="color:#777">for {{ since .StartsAt | humanizeDuration | reReplaceAll " [0-9.]+s$" "" | reReplaceAll "^[0-9.]+m?s$" "under a minute" | reReplaceAll " 0m$" "" }}</span>{{ end }}</td>
+      </tr>{{ end }}
+
+      {{ define "cabi.html" }}
+      <div style="font-family:Segoe UI,Arial,sans-serif;font-size:13px;color:#222;max-width:900px">
+      <div style="border-left:6px solid {{ if eq .Status "resolved" }}#27ae60{{ else if eq .CommonLabels.severity "critical" }}#c0392b{{ else }}#e67e22{{ end }};padding:6px 12px;margin-bottom:10px">
+      <div style="font-size:18px;font-weight:bold">{{ .CommonLabels.alertname }}</div>
+      <div style="color:#555">{{ if .Alerts.Firing }}<b>{{ len .Alerts.Firing }}</b> needing action{{ end }}{{ if and .Alerts.Firing .Alerts.Resolved }} &middot; {{ end }}{{ if .Alerts.Resolved }}<b>{{ len .Alerts.Resolved }}</b> resolved{{ end }}{{ with .CommonAnnotations.summary }}{{ if gt (len $.Alerts) 1 }}{{ else }}{{ end }}{{ end }}</div>
+      </div>
+      {{ if .Alerts.Firing }}<table cellspacing="0" style="border-collapse:collapse;width:100%;font-size:13px">
+      <tr style="background:#f2f2f2;text-align:left"><th style="padding:6px 8px">Severity</th><th style="padding:6px 8px">Where</th><th style="padding:6px 8px">What / what to do</th><th style="padding:6px 8px">Started (UK)</th></tr>
+      {{ range .Alerts.Firing }}{{ template "cabi.row" . }}{{ end }}</table>{{ end }}
+      {{ if .Alerts.Resolved }}<p style="margin:14px 0 4px;color:#27ae60;font-weight:bold">Resolved</p>
+      <table cellspacing="0" style="border-collapse:collapse;width:100%;font-size:12px;color:#666">{{ range .Alerts.Resolved }}{{ template "cabi.row" . }}{{ end }}</table>{{ end }}
+      <p style="margin-top:14px"><a href="{{ template "cabi.dashurl" . }}" style="background:#1f6feb;color:#fff;padding:6px 12px;border-radius:4px;text-decoration:none">Open {{ template "cabi.dashname" . }} dashboard</a>
+      &nbsp; <a href="https://internal-grafana.cabi.org/d/cabi-alerts">All alerts</a>
+      &nbsp;|&nbsp; <a href="https://internal-grafana.cabi.org/d/cabi-overview">Service Health Overview</a></p>
+      <p style="color:#888;font-size:11px;border-top:1px solid #ddd;padding-top:6px;margin-top:14px">
+      Sent to the {{ if eq .Receiver "security-email" }}security{{ else if eq .Receiver "infra-email" }}infrastructure{{ else }}Kubernetes / applications{{ end }} alert list.
+      {{ if eq .Status "firing" }}You will get one reminder a day while this is still firing, and an email when it clears. Warnings that can wait are not emailed one by one - they are in the 08:05 weekday digest.{{ end }}
+      To pause it during planned work, add a silence in Alertmanager - see "How to..." on the Alerts dashboard. <a href="https://claude.ai/artifact/CDstj72Qhyew2cRnBStPYJ">Alert runbook: what this means and what to do</a></p>
+      </div>{{ end }}
+  config:
+    # Routing lives here (not in prom-stack-values.yaml) so this file's lists win when Helm merges the two.
+    # Email = something to action. CRITICAL alerts (and a short list of urgent warnings) are emailed straight away,
+    # one email per alert type, reminded daily. All other WARNINGS go into the 08:05 weekday digest only
+    # (CronJob monitoring/alert-digest reads them from Alertmanager). Info = dashboards only.
+    route:
+      receiver: email
+      group_by: [alertname]
+      group_wait: 2m
+      group_interval: 1h
+      repeat_interval: 24h
+      routes:
+        # dead man's switch: Watchdog always fires; if the heartbeat monitor stops hearing it, alerting itself is broken
+        - receiver: heartbeat
+          matchers: ['alertname = "Watchdog"']
+          group_wait: 0s
+          group_interval: 1m
+          repeat_interval: 5m
+        # never emailed: informational / not actionable
+        - receiver: "null"
+          matchers: ['alertname =~ "InfoInhibitor|PrometheusDuplicateTimestamps|PrometheusOutOfOrderTimestamps|CPUThrottlingHigh|PrometheusOperatorStatusUpdateErrors|PrometheusOperatorSyncFailed"']
+        - receiver: "null"
+          matchers: ['severity = info']
+        # pod/deployment churn in development, staging and test namespaces: dashboard only
+        - receiver: "null"
+          matchers:
+            - 'alertname =~ "Kube(ContainerWaiting|PodNotReady|PodCrashLooping|DeploymentReplicasMismatch|DeploymentRolloutStuck|DeploymentGenerationMismatch|StatefulSetReplicasMismatch|StatefulSetUpdateNotRolledOut|JobFailed|JobNotCompleted|HpaMaxedOut|HpaReplicasMismatch|DaemonSetRolloutStuck)"'
+            - 'namespace =~ "(?i).*(dev|staging|test|sandbox|uat|demo).*"'
+        # ---- Security - s.evans, s.steele, j.brown, k.duffy (security alerts are emailed straight away; collector problems go to the digest)
+        - receiver: security-email
+          matchers: ['team = security']
+          routes:
+            - receiver: security-digest
+              matchers: ['alertname =~ ".*CollectorDown"', 'severity = "warning"']
+        - receiver: security-email
+          matchers: ['alertname =~ "(MsSecurity|Faz|FortiClient).*"']
+          routes:
+            - receiver: security-digest
+              matchers: ['severity = "warning"']
+        # ---- Infrastructure outside Kubernetes - s.evans, s.steele, m.sharma
+        - receiver: infra-email
+          matchers: ['alertname =~ "(VMware|Wug|UptimeRobot|Veeam|Windows).*"']
+          routes:
+            # warnings that need action today are emailed; the rest go to the morning digest
+            - receiver: infra-digest
+              matchers: ['severity = "warning"', 'alertname !~ "VeeamJobFailed|WindowsExporterDown|WugDeviceDownLong|UptimeRobotMonitorDownLong|VMwareHostNotConnected"']
+            # Veeam: nothing 19:00-04:00 UK time (backup window)
+            - matchers: ['alertname =~ "Veeam.*"']
+              mute_time_intervals: [veeam-backup-window]
+        # ---- Kubernetes / AKS / apps / websites - s.evans, s.steele, p.barton
+        - receiver: email-digest
+          matchers: ['severity = "warning"', 'alertname !~ "WebsiteDown|KubeNodeNotReady|KubeNodeUnreachable|KubePodCrashLooping|NginxConfigReloadFailed|HealthScriptNotRunning|BuildAgentsDisconnected|SiteServerErrorsHigh"']
+        - receiver: email
+          matchers: ['alertname =~ "WebsiteDown|KubePodCrashLooping|SiteServerErrorsHigh"']
+          group_interval: 6h
+    # When the root cause is already alerting, hold back the alerts it causes (they show on dashboards, not in email).
+    # The first four are kube-prometheus-stack's defaults (a list here replaces the chart's, so they are repeated).
+    inhibit_rules:
+      - source_matchers: ['severity = "critical"']
+        target_matchers: ['severity =~ "warning|info"']
+        equal: [namespace, alertname]
+      - source_matchers: ['severity = "warning"']
+        target_matchers: ['severity = "info"']
+        equal: [namespace, alertname]
+      - source_matchers: ['alertname = "InfoInhibitor"']
+        target_matchers: ['severity = "info"']
+        equal: [namespace]
+      - target_matchers: ['alertname = "InfoInhibitor"']
+      # same alert at critical level on the same thing (e.g. disk <5% hides disk <15%)
+      - source_matchers: ['severity = "critical"']
+        target_matchers: ['severity = "warning"']
+        equal: [alertname, instance, volume]
+      - source_matchers: ['alertname = "WindowsDiskFreeCritical"']
+        target_matchers: ['alertname = "WindowsDiskFreeLow"']
+        equal: [instance, volume]
+      - source_matchers: ['alertname = "WebsiteCertificateExpiringVerySoon"']
+        target_matchers: ['alertname = "WebsiteCertificateExpiringSoon"']
+        equal: [instance]
+      - source_matchers: ['alertname = "VeeamRepositoryCritical"']
+        target_matchers: ['alertname = "VeeamRepositoryAlmostFull"']
+        equal: [repo]
+      - source_matchers: ['alertname = "WugManyDevicesDown"']
+        target_matchers: ['alertname = "WugDeviceDownLong"']
+      # server not reporting: its disk/CPU/memory/service alerts are stale
+      - source_matchers: ['alertname = "WindowsExporterDown"']
+        target_matchers: ['alertname =~ "Windows(DiskFree|Cpu|Memory|CriticalService).*"']
+        equal: [instance]
+      # site down: its certificate / error / slowness alerts add nothing
+      - source_matchers: ['alertname = "WebsiteDown"']
+        target_matchers: ['alertname =~ "WebsiteCertificate.*"']
+        equal: [instance]
+      # all on-prem NGINX controllers down: one alert instead of one per site
+      - source_matchers: ['alertname = "NginxControllersDown"']
+        target_matchers: ['alertname =~ "WebsiteDown|SiteServerErrorsHigh|SiteSlow"']
+      # node down: its own node-level alerts
+      - source_matchers: ['alertname =~ "KubeNodeNotReady|KubeNodeUnreachable"']
+        target_matchers: ['alertname =~ "Node.*|KubeletDown|TargetDown"']
+        equal: [node]
+      # collector stopped: the data behind that system's alerts is stale
+      - source_matchers: ['alertname = "VeeamCollectorDown"']
+        target_matchers: ['alertname =~ "Veeam(JobFailed|NoRecentSuccess|Repository.*)"']
+      - source_matchers: ['alertname = "WugCollectorDown"']
+        target_matchers: ['alertname =~ "Wug(DeviceDownLong|ManyDevicesDown)"']
+      - source_matchers: ['alertname = "UptimeRobotCollectorDown"']
+        target_matchers: ['alertname =~ "UptimeRobot(MonitorDownLong|UptimeBelowTarget)"']
+      - source_matchers: ['alertname = "MsSecurityCollectorDown"']
+        target_matchers: ['alertname =~ "Ms(HighSeverityIncidentOpen|SecureScoreDropped)"']
+      - source_matchers: ['alertname = "FazCollectorDown"']
+        target_matchers: ['alertname =~ "Faz(CriticalAlert|HighAlertSpike)"']
+      - source_matchers: ['alertname = "FortiClientCollectorDown"']
+        target_matchers: ['alertname =~ "FortiClient(ProtectionProblem|EndpointsSilent)"']
+      - source_matchers: ['alertname = "EmsCollectorDown"']
+        target_matchers: ['alertname =~ "Ems(MalwareDetected|ProtectionOff|AvSignaturesOutOfDate)"']
+      - source_matchers: ['alertname = "TrendVisionOneCollectorDown"']
+        target_matchers: ['alertname =~ "TrendVisionOne(HighAlert|SensorsDisconnected)"']
+      - source_matchers: ['alertname = "HealthScriptNotRunning"']
+        target_matchers: ['alertname =~ "EtcdBackupTooOld|KubernetesSupportEndingSoon|BuildAgentsDisconnected"']
+    time_intervals:
+      # 19:00-04:00 UK local time (follows BST/GMT); alerts still firing at 04:00 are emailed then
+      - name: veeam-backup-window
+        time_intervals:
+          - times:
+              - {start_time: "19:00", end_time: "24:00"}
+              - {start_time: "00:00", end_time: "04:00"}
+            location: Europe/London
+    receivers:
+      - name: "null"
+      # digest receivers send nothing themselves - alert-digest.sh reads their alerts each weekday morning
+      - name: email-digest
+      - name: infra-digest
+      - name: security-digest
+      - name: heartbeat
+        webhook_configs:
+          - url: "HEARTBEAT_URL_HERE"   # e.g. UptimeRobot heartbeat or healthchecks.io ping URL
+            send_resolved: false
+      - name: email
+        email_configs:
+          - to: "s.evans@cabi.org, s.steele@cabi.org, p.barton@cabi.org"
+            send_resolved: true
+            headers:
+              Subject: '{{ template "cabi.subject" . }}'
+            html: '{{ template "cabi.html" . }}'
+      - name: infra-email
+        email_configs:
+          - to: "s.evans@cabi.org, s.steele@cabi.org, m.sharma@cabi.org"
+            send_resolved: true
+            headers:
+              Subject: '{{ template "cabi.subject" . }}'
+            html: '{{ template "cabi.html" . }}'
+      - name: security-email
+        email_configs:
+          - to: "s.evans@cabi.org, s.steele@cabi.org, j.brown@cabi.org, k.duffy@cabi.org"
+            send_resolved: true
+            headers:
+              Subject: '[Security] {{ template "cabi.subject" . }}'
+            html: '{{ template "cabi.html" . }}'

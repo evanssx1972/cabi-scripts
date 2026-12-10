@@ -1,0 +1,34 @@
+# MarkLogic RHEL servers scraped by Prometheus (node_exporter, TCP 9100).
+# kubectl apply -f marklogic-node-targets.yaml
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: marklogic-servers
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  metricsPath: /metrics
+  relabelings:
+    - targetLabel: job
+      replacement: linux
+    - targetLabel: app
+      replacement: marklogic
+    - sourceLabels: [__address__]
+      regex: '([^.:]+).*'
+      targetLabel: instance
+      replacement: '${1}'
+  staticConfigs:
+    - labels: {env: dev, ml_cluster: devml}
+      targets:
+        - devml7.cabi.org:9100
+    - labels: {env: staging, ml_cluster: stagingml}
+      targets:
+        - stagingml7.cabi.org:9100
+        - stagingml8.cabi.org:9100
+        - stagingml9.cabi.org:9100
+    - labels: {env: production, ml_cluster: cabiml}
+      targets:
+        - cabiml7.cabi.org:9100
+        - cabiml8.cabi.org:9100
+        - cabiml9.cabi.org:9100

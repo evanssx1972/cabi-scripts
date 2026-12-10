@@ -1,0 +1,34 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-ms-security-alerts
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+    - name: cabi.ms-security
+      rules:
+        # Defender XDR keeps sending its own incident emails; these only follow up on things left open or trends.
+        - alert: MsHighSeverityIncidentOpen
+          expr: time() - max by (id, name) (ms_incident_open_created_timestamp{severity="high"}) > 14400
+          for: 15m
+          keep_firing_for: 2h
+          labels: {severity: warning, team: security}
+          annotations:
+            summary: "High-severity Defender incident still open after 4 hours: {{ $labels.name }}"
+            description: "Incident {{ $labels.id }} - https://security.microsoft.com/incidents/{{ $labels.id }}"
+        - alert: MsSecureScoreDropped
+          expr: max(ms_secure_score_percent) - max(ms_secure_score_percent offset 1d) < -2
+          for: 1h
+          labels: {severity: warning, team: security}
+          annotations:
+            summary: "Microsoft Secure Score dropped by {{ $value | printf \"%.1f\" }} points (percent) in a day"
+            description: "A setting may have been changed or a new control added. See https://security.microsoft.com/securescore and the Microsoft Security dashboard (/d/cabi-ms-security)."
+        - alert: MsSecurityCollectorDown
+          expr: time() - max(ms_security_collector_last_run_timestamp) > 2700 or max(ms_security_up) == 0
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: "Grafana is not getting Microsoft security data"
+            description: "Check the latest ms-security-collector job log (kubectl -n monitoring logs job/...). A common cause is an expired client secret on the Grafana-Security app registration."

@@ -1,0 +1,34 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-wug-alerts
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+    - name: cabi.whatsupgold
+      rules:
+        # WhatsUp Gold keeps doing its own alerting. These only email the team when a device is
+        # STILL fully down after 30 minutes, or when lots of devices drop at once (network/site problem).
+        - alert: WugDeviceDownLong
+          expr: max by (id, name, address, role) (wug_device_status) == 2
+          for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: "{{ $labels.name }} ({{ $labels.address }}) has been down in WhatsUp Gold for over 30 minutes"
+            description: "Role: {{ $labels.role }}. See the WhatsUp Gold dashboard (/d/cabi-wug) or https://hq-wug1.cabi.org."
+        - alert: WugManyDevicesDown
+          expr: count(max by (id) (wug_device_status) == 2) >= 5
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: "{{ $value }} devices are down in WhatsUp Gold at the same time"
+            description: "Several devices dropping together usually means a network, switch, site link or hypervisor problem rather than the devices themselves. See /d/cabi-wug."
+        - alert: WugCollectorDown
+          expr: time() - max(wug_collector_last_run_timestamp) > 900 or max(wug_up) == 0
+          for: 10m
+          labels: {severity: warning}
+          annotations:
+            summary: "Grafana is not getting data from WhatsUp Gold"
+            description: "Check /home/its/aks-health/wug-metrics.log on kubernetes-master-01, the Grafana user in ~/.config/cabi/wug.env, and that hq-wug1.cabi.org:9644 is reachable."

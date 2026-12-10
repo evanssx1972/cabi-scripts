@@ -1,0 +1,152 @@
+# SQL Server alerts (DBA POC). kubectl replace -f mssql-alerts.yaml   (first time: kubectl create -f)
+# All rules carry team: dba - patch-email-mssql.py routes them to the DBA alert list (prom-stack-email.yaml).
+# Thresholds are starting points from the POC; agree them with the DBAs (backup times depend on their schedule).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-mssql-alerts
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+    - name: cabi-mssql-recording
+      rules:
+        # -1 ("no backup in the last 60 days") becomes a huge age so "older than X" also catches it
+        - record: cabi:mssql_backup_age:seconds
+          expr: (mssql_backup_age_seconds{job="mssql"} >= 0) or (mssql_backup_age_seconds{job="mssql"} == -1) + 1e12 + 1
+        # newest full OR differential backup per database
+        - record: cabi:mssql_last_full_or_diff:seconds
+          expr: min by (server, host, env, database, recovery_model) (cabi:mssql_backup_age:seconds{type=~"full|diff"})
+        - record: cabi:mssql_batch_requests:rate5m
+          expr: rate(mssql_perf_total{job="mssql",counter="batch_requests"}[5m])
+        - record: cabi:mssql_io_read_latency:seconds
+          expr: sum by (server, host, env, database, file_type) (rate(mssql_io_read_stall_seconds_total{job="mssql"}[10m])) / (sum by (server, host, env, database, file_type) (rate(mssql_io_reads_total{job="mssql"}[10m])) > 0)
+        - record: cabi:mssql_io_write_latency:seconds
+          expr: sum by (server, host, env, database, file_type) (rate(mssql_io_write_stall_seconds_total{job="mssql"}[10m])) / (sum by (server, host, env, database, file_type) (rate(mssql_io_writes_total{job="mssql"}[10m])) > 0)
+
+    - name: cabi-mssql
+      rules:
+        # ---------- availability
+        - alert: MssqlExporterDown
+          expr: up{job="sql-exporter"} == 0 or absent(up{job="sql-exporter"})
+          for: 15m
+          labels: {severity: critical, team: dba}
+          annotations:
+            summary: "The SQL Server collector (sql-exporter pod) is not running - SQL Server monitoring is blind"
+            description: "kubectl -n monitoring get pods -l app=sql-exporter; kubectl -n monitoring logs deploy/sql-exporter"
+        - alert: MssqlDown
+          expr: up{job="mssql"} == 0
+          for: 5m
+          labels: {severity: critical, team: dba}
+          annotations:
+            summary: "Cannot connect to SQL Server {{ $labels.server }}"
+            description: "SQL Server service stopped, server down, login failing or TCP 1433 blocked. Check the Windows dashboard for the host, then the SQL error log."
+        - alert: MssqlRestarted
+          expr: mssql_uptime_seconds{job="mssql"} < 900
+          labels: {severity: warning, team: dba}
+          annotations:
+            summary: "SQL Server {{ $labels.server }} restarted {{ $value | humanizeDuration }} ago"
+            description: "Expected if patched/rebooted. Otherwise check the SQL error log and Windows event log."
+        - alert: MssqlDatabaseNotOnline
+          expr: mssql_database_online{job="mssql"} == 0
+          for: 10m
+          labels: {severity: critical, team: dba}
+          annotations:
+            summary: "Database {{ $labels.database }} on {{ $labels.server }} is {{ $labels.state }}"
+            description: "RESTORING is normal on log-shipping/mirror targets - silence those. SUSPECT/RECOVERY_PENDING need action now."
+        - alert: MssqlAgentStopped
+          expr: mssql_agent_running{job="mssql"} == 0
+          for: 15m
+          labels: {severity: critical, team: dba}
+          annotations:
+            summary: "SQL Server Agent is not running on {{ $labels.server }} - scheduled jobs (backups, maintenance) will not run"
+            description: "Start the SQL Server Agent service (SQL Server Configuration Manager)."
+
+        # ---------- backups and jobs
+        - alert: MssqlBackupOverdue
+          expr: cabi:mssql_last_full_or_diff:seconds{database!="model"} > 26 * 3600
+          for: 30m
+          labels: {severity: warning, team: dba}
+          annotations:
+            summary: "{{ $labels.database }} on {{ $labels.server }} has no full or differential backup in the last 26 hours"
+            description: "{{ if gt $value 1e11 }}No backup in the last 60 days.{{ else }}Last one {{ $value | humanizeDuration }} ago.{{ end }} Check the backup job / Veeam job for this server."
+        - alert: MssqlFullBackupOld
+          expr: cabi:mssql_backup_age:seconds{type="full",database!="model"} > 8 * 86400
+          for: 1h
+          labels: {severity: warning, team: dba}
+          annotations:
+            summary: "{{ $labels.database }} on {{ $labels.server }} has no full backup in 8 days"
+            description: "Differentials depend on the last full; restores take longer the older it is."
+        - alert: MssqlLogBackupOverdue
+          expr: cabi:mssql_backup_age:seconds{type="log",recovery_model=~"FULL|BULK_LOGGED",database!="model"} > 4 * 3600
+          for: 30m
+          labels: {severity: warning, team: dba}
+          annotations:
+            summary: "{{ $labels.database }} on {{ $labels.server }} ({{ $labels.recovery_model }} recovery) has had no log backup for over 4 hours"
+            description: "The log keeps growing until it is backed up, and point-in-time restore is at risk. Either fix the log backup job or switch the database to SIMPLE recovery."
+        - alert: MssqlAgentJobFailed
+          expr: mssql_agent_job_last_outcome{job="mssql",enabled="yes"} == 0
+          labels: {severity: warning, team: dba}
+          annotations:
+            summary: "SQL Agent job '{{ $labels.job_name }}' on {{ $labels.server }} failed on its last run"
+            description: "Clears when the job next succeeds. Error message: SQL Server dashboard > Live > Job failures, or the job history in SSMS."
+
+        # ---------- capacity
+        - alert: MssqlLogAlmostFull
+          expr: mssql_log_used_percent{job="mssql"} > 90 and on (server, database) (mssql_database_online{log_reuse_wait!~"NOTHING|CHECKPOINT|ACTIVE_BACKUP_OR_RESTORE"} == 1)
+          for: 30m
+          labels: {severity: warning, team: dba}
+          annotations:
+            summary: "Transaction log of {{ $labels.database }} on {{ $labels.server }} is {{ $value | printf \"%.0f\" }}% full and cannot be reused"
+            description: "Check log_reuse_wait on the dashboard: LOG_BACKUP = run/fix log backups, ACTIVE_TRANSACTION = a long open transaction, AVAILABILITY_REPLICA = AG secondary behind."
+        - alert: MssqlVolumeFreeLow
+          expr: 100 * mssql_volume_free_bytes{job="mssql"} / mssql_volume_size_bytes{job="mssql"} < 10
+          for: 1h
+          labels: {severity: warning, team: dba}
+          annotations:
+            summary: "{{ $labels.volume }} on {{ $labels.server }} (database files) has {{ $value | printf \"%.1f\" }}% free"
+            description: "Includes mount points. Data/log files cannot grow when the volume is full."
+
+        # ---------- performance
+        - alert: MssqlBlocking
+          expr: mssql_longest_blocked_seconds{job="mssql"} > 300
+          for: 5m
+          labels: {severity: warning, team: dba}
+          annotations:
+            summary: "Blocking on {{ $labels.server }}: a request has been waiting {{ $value | humanizeDuration }} for another session"
+            description: "Head blocker: SQL Server dashboard > Live > Blocking (or sp_who2 / sp_WhoIsActive)."
+        - alert: MssqlDeadlocks
+          expr: increase(mssql_perf_total{job="mssql",counter="deadlocks"}[30m]) > 5
+          labels: {severity: warning, team: dba}
+          annotations:
+            summary: "{{ $value | printf \"%.0f\" }} deadlocks on {{ $labels.server }} in the last 30 minutes"
+            description: "Deadlock graphs are in the system_health Extended Events session (SSMS > Management > Extended Events)."
+        - alert: MssqlCpuHigh
+          expr: mssql_cpu_percent{job="mssql",source="sql"} > 90
+          for: 30m
+          labels: {severity: warning, team: dba}
+          annotations:
+            summary: "SQL Server on {{ $labels.server }} has used over 90% CPU for 30 minutes"
+            description: "Top queries by CPU: SQL Server dashboard > Live."
+        - alert: MssqlMemoryPressure
+          expr: mssql_perf{job="mssql",counter="page_life_expectancy"} < 300 and on (server) mssql_perf{job="mssql",counter="memory_grants_pending"} > 0
+          for: 15m
+          labels: {severity: warning, team: dba}
+          annotations:
+            summary: "Memory pressure on {{ $labels.server }}: page life expectancy {{ $value | printf \"%.0f\" }}s and queries waiting for memory grants"
+            description: "Pages are being flushed from the buffer pool quickly and queries wait for memory. Check max server memory and the largest queries."
+        - alert: MssqlAgReplicaUnhealthy
+          expr: mssql_ag_replica_healthy{job="mssql"} == 0
+          for: 5m
+          labels: {severity: critical, team: dba}
+          annotations:
+            summary: "Availability group {{ $labels.ag }}: replica {{ $labels.replica }} is not healthy (seen from {{ $labels.server }})"
+            description: "Check the AG dashboard in SSMS. Failover may not be possible / data may be at risk."
+        - alert: MssqlAgSendQueueHigh
+          expr: mssql_ag_log_send_queue_bytes{job="mssql"} > 1e9
+          for: 15m
+          labels: {severity: warning, team: dba}
+          annotations:
+            summary: "{{ $labels.database }} ({{ $labels.ag }}): {{ $value | humanize1024 }}B of log not yet sent to {{ $labels.replica }}"
+            description: "This much data would be lost if the primary failed now. Usually network or secondary disk speed."

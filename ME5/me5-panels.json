@@ -1,0 +1,1285 @@
+[
+ {
+  "id": 901,
+  "type": "row",
+  "title": "Storage - Dell PowerVault ME5 (iSCSI SAN)",
+  "collapsed": false,
+  "gridPos": {
+   "x": 0,
+   "y": 0,
+   "w": 24,
+   "h": 1
+  },
+  "panels": []
+ },
+ {
+  "id": 902,
+  "type": "stat",
+  "title": "Pool used",
+  "description": "Share of each ME5 pool in use (volumes + snapshots). Amber 80%, red 90%. A full pool stops writes to its volumes.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 0,
+   "y": 1,
+   "w": 5,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "cabi:me5_pool_used:percent{job=\"me5\"}",
+    "instant": true,
+    "legendFormat": "{{pool}}"
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "percent",
+    "decimals": 0,
+    "noValue": "No data",
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "green",
+       "value": null
+      },
+      {
+       "color": "orange",
+       "value": 80
+      },
+      {
+       "color": "red",
+       "value": 90
+      }
+     ]
+    },
+    "mappings": []
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "area",
+   "textMode": "auto",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 903,
+  "type": "stat",
+  "title": "Snapshot space used",
+  "description": "Snapshot data as a share of the pool's snapshot space limit. Over 100% means snapshots are eating into space meant for volumes.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 5,
+   "y": 1,
+   "w": 4,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "100 * me5_snapshot_space_used_bytes{job=\"me5\"} / (me5_snapshot_space_limit_bytes{job=\"me5\"} > 0)",
+    "instant": true,
+    "legendFormat": "{{pool}}"
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "percent",
+    "decimals": 0,
+    "noValue": "No data",
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "green",
+       "value": null
+      },
+      {
+       "color": "orange",
+       "value": 75
+      },
+      {
+       "color": "red",
+       "value": 90
+      }
+     ]
+    },
+    "mappings": []
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "area",
+   "textMode": "auto",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 904,
+  "type": "stat",
+  "title": "Snapshot data",
+  "description": "Total space held by snapshots on the array.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 9,
+   "y": 1,
+   "w": 3,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "sum(me5_pool_snapshot_bytes{job=\"me5\"})",
+    "instant": true,
+    "legendFormat": "{{pool}}"
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "bytes",
+    "decimals": 1,
+    "noValue": "No data",
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "blue",
+       "value": null
+      }
+     ]
+    },
+    "mappings": []
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "area",
+   "textMode": "auto",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 905,
+  "type": "stat",
+  "title": "Snapshots",
+  "description": "Number of snapshots on the array.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 12,
+   "y": 1,
+   "w": 3,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "sum(me5_snapshots_total{job=\"me5\"})",
+    "instant": true,
+    "legendFormat": "{{pool}}"
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "none",
+    "decimals": 0,
+    "noValue": "No data",
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "blue",
+       "value": null
+      }
+     ]
+    },
+    "mappings": []
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "area",
+   "textMode": "auto",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 906,
+  "type": "stat",
+  "title": "Oldest snapshot",
+  "description": "Age of the oldest snapshot. Old snapshots keep growing as the volume changes. Amber 7 days, red 30 days.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 15,
+   "y": 1,
+   "w": 3,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "time() - min(me5_volume_oldest_snapshot_timestamp{job=\"me5\"} > 0)",
+    "instant": true,
+    "legendFormat": "{{pool}}"
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "dtdurations",
+    "decimals": 0,
+    "noValue": "No data",
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "green",
+       "value": null
+      },
+      {
+       "color": "orange",
+       "value": 604800
+      },
+      {
+       "color": "red",
+       "value": 2592000
+      }
+     ]
+    },
+    "mappings": []
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "area",
+   "textMode": "auto",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 907,
+  "type": "stat",
+  "title": "Pool free",
+  "description": "Free space in the fullest pool.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 18,
+   "y": 1,
+   "w": 3,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "min(me5_pool_available_bytes{job=\"me5\"})",
+    "instant": true,
+    "legendFormat": "{{pool}}"
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "bytes",
+    "decimals": 1,
+    "noValue": "No data",
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "red",
+       "value": null
+      },
+      {
+       "color": "orange",
+       "value": 1000000000000.0
+      },
+      {
+       "color": "green",
+       "value": 5000000000000.0
+      }
+     ]
+    },
+    "mappings": []
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "area",
+   "textMode": "auto",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 908,
+  "type": "stat",
+  "title": "Array health",
+  "description": "Worst health reported by the system, controllers, disk groups and pools.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 21,
+   "y": 1,
+   "w": 3,
+   "h": 4
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max((me5_system_health{job=\"me5\"} or me5_controller_health{job=\"me5\"} or me5_disk_group_health{job=\"me5\"} or me5_pool_health{job=\"me5\"}) < 4)",
+    "instant": true,
+    "legendFormat": "{{pool}}"
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "none",
+    "decimals": 0,
+    "noValue": "No data",
+    "color": {
+     "mode": "thresholds"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "green",
+       "value": null
+      },
+      {
+       "color": "orange",
+       "value": 1
+      },
+      {
+       "color": "red",
+       "value": 2
+      }
+     ]
+    },
+    "mappings": [
+     {
+      "type": "value",
+      "options": {
+       "0": {
+        "text": "OK"
+       },
+       "1": {
+        "text": "Degraded"
+       },
+       "2": {
+        "text": "Fault"
+       },
+       "3": {
+        "text": "Unknown"
+       }
+      }
+     }
+    ]
+   },
+   "overrides": []
+  },
+  "options": {
+   "colorMode": "background",
+   "graphMode": "area",
+   "textMode": "auto",
+   "justifyMode": "center",
+   "reduceOptions": {
+    "calcs": [
+     "lastNotNull"
+    ],
+    "fields": "",
+    "values": false
+   }
+  }
+ },
+ {
+  "id": 909,
+  "type": "timeseries",
+  "title": "Pool used % over time",
+  "description": "Watch for steady climbs (snapshots growing) and sudden jumps (big copies, new snapshots).",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 0,
+   "y": 5,
+   "w": 12,
+   "h": 8
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "cabi:me5_pool_used:percent{job=\"me5\"}",
+    "legendFormat": "pool {{pool}}"
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "percent",
+    "custom": {
+     "fillOpacity": 10,
+     "lineWidth": 2,
+     "showPoints": "never",
+     "thresholdsStyle": {
+      "mode": "line+area"
+     }
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "transparent",
+       "value": null
+      },
+      {
+       "color": "orange",
+       "value": 80
+      },
+      {
+       "color": "red",
+       "value": 90
+      }
+     ]
+    }
+   },
+   "overrides": []
+  },
+  "options": {
+   "legend": {
+    "displayMode": "list",
+    "placement": "bottom"
+   },
+   "tooltip": {
+    "mode": "multi"
+   }
+  }
+ },
+ {
+  "id": 910,
+  "type": "timeseries",
+  "title": "Snapshot space",
+  "description": "Snapshot data against the pool's snapshot limit and the free space left.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 12,
+   "y": 5,
+   "w": 12,
+   "h": 8
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "me5_pool_snapshot_bytes{job=\"me5\"}",
+    "legendFormat": "snapshots - pool {{pool}}"
+   },
+   {
+    "refId": "B",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "me5_snapshot_space_limit_bytes{job=\"me5\"}",
+    "legendFormat": "limit - pool {{pool}}"
+   },
+   {
+    "refId": "C",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "me5_pool_available_bytes{job=\"me5\"}",
+    "legendFormat": "free - pool {{pool}}"
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "bytes",
+    "custom": {
+     "fillOpacity": 10,
+     "lineWidth": 2,
+     "showPoints": "never"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "green",
+       "value": null
+      }
+     ]
+    }
+   },
+   "overrides": []
+  },
+  "options": {
+   "legend": {
+    "displayMode": "list",
+    "placement": "bottom"
+   },
+   "tooltip": {
+    "mode": "multi"
+   }
+  }
+ },
+ {
+  "id": 911,
+  "type": "table",
+  "title": "Volumes and their snapshots",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 0,
+   "y": 13,
+   "w": 24,
+   "h": 8
+  },
+  "description": "Each ME5 volume (LUN): size, how much is allocated on the array, its snapshots and the oldest one. Sorted by snapshot space.",
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max by (volume, pool) (me5_volume_size_bytes{job=\"me5\"})",
+    "instant": true,
+    "format": "table"
+   },
+   {
+    "refId": "B",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max by (volume) (100 * me5_volume_allocated_bytes{job=\"me5\"} / (me5_volume_size_bytes{job=\"me5\"} > 0))",
+    "instant": true,
+    "format": "table"
+   },
+   {
+    "refId": "C",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max by (volume) (me5_volume_snapshots{job=\"me5\"})",
+    "instant": true,
+    "format": "table"
+   },
+   {
+    "refId": "D",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max by (volume) (me5_volume_snapshot_bytes{job=\"me5\"})",
+    "instant": true,
+    "format": "table"
+   },
+   {
+    "refId": "E",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max by (volume) (time() - (me5_volume_oldest_snapshot_timestamp{job=\"me5\"} > 0))",
+    "instant": true,
+    "format": "table"
+   }
+  ],
+  "transformations": [
+   {
+    "id": "merge",
+    "options": {}
+   },
+   {
+    "id": "organize",
+    "options": {
+     "excludeByName": {
+      "Time": true
+     },
+     "renameByName": {
+      "volume": "Volume",
+      "pool": "Pool",
+      "Value #A": "Size",
+      "Value #B": "Allocated %",
+      "Value #C": "Snapshots",
+      "Value #D": "Snapshot space",
+      "Value #E": "Oldest snapshot"
+     },
+     "indexByName": {
+      "volume": 0,
+      "pool": 1,
+      "Value #A": 2,
+      "Value #B": 3,
+      "Value #C": 4,
+      "Value #D": 5,
+      "Value #E": 6
+     }
+    }
+   }
+  ],
+  "options": {
+   "showHeader": true,
+   "cellHeight": "sm",
+   "sortBy": [
+    {
+     "displayName": "Snapshot space",
+     "desc": true
+    }
+   ]
+  },
+  "fieldConfig": {
+   "defaults": {
+    "custom": {
+     "filterable": true
+    }
+   },
+   "overrides": [
+    {
+     "matcher": {
+      "id": "byRegexp",
+      "options": "Size|Snapshot space"
+     },
+     "properties": [
+      {
+       "id": "unit",
+       "value": "bytes"
+      },
+      {
+       "id": "decimals",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "matcher": {
+      "id": "byName",
+      "options": "Allocated %"
+     },
+     "properties": [
+      {
+       "id": "unit",
+       "value": "percent"
+      },
+      {
+       "id": "decimals",
+       "value": 0
+      },
+      {
+       "id": "custom.cellOptions",
+       "value": {
+        "type": "color-text"
+       }
+      },
+      {
+       "id": "color",
+       "value": {
+        "mode": "thresholds"
+       }
+      },
+      {
+       "id": "thresholds",
+       "value": {
+        "mode": "absolute",
+        "steps": [
+         {
+          "color": "text",
+          "value": null
+         },
+         {
+          "color": "orange",
+          "value": 85
+         },
+         {
+          "color": "red",
+          "value": 95
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "matcher": {
+      "id": "byName",
+      "options": "Oldest snapshot"
+     },
+     "properties": [
+      {
+       "id": "unit",
+       "value": "dtdurations"
+      },
+      {
+       "id": "custom.cellOptions",
+       "value": {
+        "type": "color-text"
+       }
+      },
+      {
+       "id": "color",
+       "value": {
+        "mode": "thresholds"
+       }
+      },
+      {
+       "id": "thresholds",
+       "value": {
+        "mode": "absolute",
+        "steps": [
+         {
+          "color": "text",
+          "value": null
+         },
+         {
+          "color": "orange",
+          "value": 604800
+         },
+         {
+          "color": "red",
+          "value": 2592000
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": 912,
+  "type": "text",
+  "title": "",
+  "gridPos": {
+   "x": 0,
+   "y": 21,
+   "w": 24,
+   "h": 2
+  },
+  "options": {
+   "mode": "markdown",
+   "content": "**ME5 performance** - from the array's own statistics, every 5 minutes. Response time is measured at the host (iSCSI) ports: under 5 ms is good for VMware, sustained over 20 ms means hosts will feel it."
+  }
+ },
+ {
+  "id": 913,
+  "type": "timeseries",
+  "title": "IOPS by controller",
+  "description": "I/O operations per second handled by each controller.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 0,
+   "y": 23,
+   "w": 12,
+   "h": 8
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "me5_controller_iops{job=\"me5\"}",
+    "legendFormat": "controller {{controller}}"
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "iops",
+    "custom": {
+     "fillOpacity": 8,
+     "lineWidth": 2,
+     "showPoints": "never"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "green",
+       "value": null
+      }
+     ]
+    }
+   },
+   "overrides": []
+  },
+  "options": {
+   "legend": {
+    "displayMode": "list",
+    "placement": "bottom"
+   },
+   "tooltip": {
+    "mode": "multi"
+   }
+  }
+ },
+ {
+  "id": 914,
+  "type": "timeseries",
+  "title": "Throughput by controller",
+  "description": "Data per second through each controller (read + write).",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 12,
+   "y": 23,
+   "w": 12,
+   "h": 8
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "me5_controller_bytes_per_second{job=\"me5\"}",
+    "legendFormat": "controller {{controller}}"
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "Bps",
+    "custom": {
+     "fillOpacity": 8,
+     "lineWidth": 2,
+     "showPoints": "never"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "green",
+       "value": null
+      }
+     ]
+    }
+   },
+   "overrides": []
+  },
+  "options": {
+   "legend": {
+    "displayMode": "list",
+    "placement": "bottom"
+   },
+   "tooltip": {
+    "mode": "multi"
+   }
+  }
+ },
+ {
+  "id": 915,
+  "type": "timeseries",
+  "title": "Response time by host port",
+  "description": "Average read and write response time at each iSCSI host port. Amber line 10 ms, red 20 ms.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 0,
+   "y": 31,
+   "w": 12,
+   "h": 8
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "me5_port_read_response_seconds{job=\"me5\"}",
+    "legendFormat": "read {{port}}"
+   },
+   {
+    "refId": "B",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "me5_port_write_response_seconds{job=\"me5\"}",
+    "legendFormat": "write {{port}}"
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "s",
+    "custom": {
+     "fillOpacity": 8,
+     "lineWidth": 2,
+     "showPoints": "never",
+     "thresholdsStyle": {
+      "mode": "line"
+     }
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "transparent",
+       "value": null
+      },
+      {
+       "color": "orange",
+       "value": 0.01
+      },
+      {
+       "color": "red",
+       "value": 0.02
+      }
+     ]
+    }
+   },
+   "overrides": []
+  },
+  "options": {
+   "legend": {
+    "displayMode": "list",
+    "placement": "bottom"
+   },
+   "tooltip": {
+    "mode": "multi"
+   }
+  }
+ },
+ {
+  "id": 916,
+  "type": "timeseries",
+  "title": "Controller CPU and write cache",
+  "description": "Controller CPU load and how full the write cache is. Write cache near 100% for long periods means the disks can't keep up with writes.",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 12,
+   "y": 31,
+   "w": 12,
+   "h": 8
+  },
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "me5_controller_cpu_percent{job=\"me5\"}",
+    "legendFormat": "CPU {{controller}}"
+   },
+   {
+    "refId": "B",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "me5_controller_write_cache_used_percent{job=\"me5\"}",
+    "legendFormat": "write cache {{controller}}"
+   }
+  ],
+  "fieldConfig": {
+   "defaults": {
+    "unit": "percent",
+    "custom": {
+     "fillOpacity": 8,
+     "lineWidth": 2,
+     "showPoints": "never"
+    },
+    "thresholds": {
+     "mode": "absolute",
+     "steps": [
+      {
+       "color": "green",
+       "value": null
+      }
+     ]
+    }
+   },
+   "overrides": []
+  },
+  "options": {
+   "legend": {
+    "displayMode": "list",
+    "placement": "bottom"
+   },
+   "tooltip": {
+    "mode": "multi"
+   }
+  }
+ },
+ {
+  "id": 917,
+  "type": "table",
+  "title": "Busiest volumes (now)",
+  "datasource": {
+   "type": "prometheus",
+   "uid": "PBFA97CFB590B2093"
+  },
+  "gridPos": {
+   "x": 0,
+   "y": 39,
+   "w": 24,
+   "h": 7
+  },
+  "description": "Volumes by current IOPS, with throughput and data read/written over the last 24 hours.",
+  "targets": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max by (volume) (me5_volume_iops{job=\"me5\"})",
+    "instant": true,
+    "format": "table"
+   },
+   {
+    "refId": "B",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max by (volume) (me5_volume_bytes_per_second{job=\"me5\"})",
+    "instant": true,
+    "format": "table"
+   },
+   {
+    "refId": "C",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max by (volume) (increase(me5_volume_read_bytes_total{job=\"me5\"}[24h]))",
+    "instant": true,
+    "format": "table"
+   },
+   {
+    "refId": "D",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "PBFA97CFB590B2093"
+    },
+    "expr": "max by (volume) (increase(me5_volume_written_bytes_total{job=\"me5\"}[24h]))",
+    "instant": true,
+    "format": "table"
+   }
+  ],
+  "transformations": [
+   {
+    "id": "merge",
+    "options": {}
+   },
+   {
+    "id": "organize",
+    "options": {
+     "excludeByName": {
+      "Time": true
+     },
+     "renameByName": {
+      "volume": "Volume",
+      "Value #A": "IOPS",
+      "Value #B": "Throughput",
+      "Value #C": "Read (24h)",
+      "Value #D": "Written (24h)"
+     }
+    }
+   }
+  ],
+  "options": {
+   "showHeader": true,
+   "cellHeight": "sm",
+   "sortBy": [
+    {
+     "displayName": "IOPS",
+     "desc": true
+    }
+   ]
+  },
+  "fieldConfig": {
+   "defaults": {
+    "custom": {
+     "filterable": true
+    }
+   },
+   "overrides": [
+    {
+     "matcher": {
+      "id": "byName",
+      "options": "Throughput"
+     },
+     "properties": [
+      {
+       "id": "unit",
+       "value": "Bps"
+      },
+      {
+       "id": "decimals",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "matcher": {
+      "id": "byRegexp",
+      "options": ".*24h.*"
+     },
+     "properties": [
+      {
+       "id": "unit",
+       "value": "bytes"
+      },
+      {
+       "id": "decimals",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "matcher": {
+      "id": "byName",
+      "options": "IOPS"
+     },
+     "properties": [
+      {
+       "id": "decimals",
+       "value": 0
+      }
+     ]
+    }
+   ]
+  }
+ }
+]

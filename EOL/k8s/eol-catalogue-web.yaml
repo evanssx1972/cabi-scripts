@@ -1,0 +1,66 @@
+# Serves eol-catalogue.json to Grafana inside the on-prem cluster (namespace monitoring).
+# The file lives in ConfigMap monitoring/eol-catalogue-data, written by Run-EolCatalogue.ps1 on UK-PS1.
+# Kubernetes refreshes the mounted file within about a minute of each publish - no restart needed.
+# Grafana's Infinity URL: http://eol-catalogue.monitoring.svc.cluster.local/eol-catalogue.json
+# Only Grafana can reach it (NetworkPolicy). Nothing is exposed outside the cluster.
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: eol-catalogue
+  namespace: monitoring
+  labels: {app.kubernetes.io/name: eol-catalogue}
+spec:
+  selector: {app.kubernetes.io/name: eol-catalogue}
+  ports:
+  - {name: http, port: 80, targetPort: 8080}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eol-catalogue
+  namespace: monitoring
+  labels: {app.kubernetes.io/name: eol-catalogue}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: eol-catalogue}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: eol-catalogue}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 101, runAsGroup: 101, seccompProfile: {type: RuntimeDefault}}
+      containers:
+      - name: nginx
+        image: nginxinc/nginx-unprivileged:1.27-alpine
+        ports: [{containerPort: 8080, name: http}]
+        readinessProbe:
+          httpGet: {path: /eol-catalogue.json, port: 8080}
+          periodSeconds: 20
+        resources:
+          requests: {cpu: 5m, memory: 16Mi}
+          limits: {memory: 64Mi}
+        securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+        volumeMounts:
+        - {name: data, mountPath: /usr/share/nginx/html, readOnly: true}   # no subPath, so updates are picked up
+        - {name: tmp, mountPath: /tmp}
+      volumes:
+      - name: data
+        configMap: {name: eol-catalogue-data, optional: true}
+      - name: tmp
+        emptyDir: {}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: eol-catalogue
+  namespace: monitoring
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: eol-catalogue}
+  policyTypes: [Ingress]
+  ingress:
+  - from:
+    - podSelector: {matchLabels: {app.kubernetes.io/name: grafana}}
+    ports: [{port: 8080, protocol: TCP}]

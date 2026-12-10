@@ -1,0 +1,1620 @@
+{
+  "__requires": [
+    {
+      "type": "datasource",
+      "id": "yesoreyeram-infinity-datasource",
+      "name": "Infinity",
+      "version": "2.0.0"
+    },
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "10.4.0"
+    }
+  ],
+  "title": "Infrastructure Software EOL Catalogue",
+  "uid": "cabi-software-eol",
+  "tags": [
+    "eol",
+    "lifecycle",
+    "xensam",
+    "infrastructure"
+  ],
+  "description": "Software end-of-life catalogue: Xensam inventory enriched with endoflife.date lifecycle data, plus live per-product lookups.",
+  "editable": true,
+  "graphTooltip": 0,
+  "refresh": "",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "links": [
+    {
+      "title": "endoflife.date",
+      "url": "https://endoflife.date",
+      "type": "link",
+      "targetBlank": true,
+      "icon": "external link"
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "ds",
+        "label": "Infinity data source",
+        "type": "datasource",
+        "query": "yesoreyeram-infinity-datasource",
+        "current": {
+          "text": "EOL catalogue (Infinity)",
+          "value": "cabi-eol-infinity"
+        },
+        "hide": 0,
+        "refresh": 1,
+        "regex": "/EOL catalogue/",
+        "options": []
+      },
+      {
+        "name": "catalogue_url",
+        "label": "Catalogue JSON URL",
+        "type": "textbox",
+        "query": "http://eol-catalogue.monitoring.svc.cluster.local/eol-catalogue.json",
+        "current": {
+          "text": "http://eol-catalogue.monitoring.svc.cluster.local/eol-catalogue.json",
+          "value": "http://eol-catalogue.monitoring.svc.cluster.local/eol-catalogue.json"
+        },
+        "hide": 0,
+        "options": [
+          {
+            "selected": true,
+            "text": "http://eol-catalogue.monitoring.svc.cluster.local/eol-catalogue.json",
+            "value": "http://eol-catalogue.monitoring.svc.cluster.local/eol-catalogue.json"
+          }
+        ]
+      },
+      {
+        "name": "status",
+        "label": "Status filter",
+        "type": "custom",
+        "query": "All,Any EOL,EOL,EOL - extended support only,EOL within 6 months,EOL within 12 months,Supported,Unknown",
+        "multi": false,
+        "includeAll": false,
+        "current": {
+          "text": "All",
+          "value": "All"
+        },
+        "options": [
+          {
+            "text": "All",
+            "value": "All",
+            "selected": true
+          },
+          {
+            "text": "Any EOL",
+            "value": "Any EOL",
+            "selected": false
+          },
+          {
+            "text": "EOL",
+            "value": "EOL",
+            "selected": false
+          },
+          {
+            "text": "EOL - extended support only",
+            "value": "EOL - extended support only",
+            "selected": false
+          },
+          {
+            "text": "EOL within 6 months",
+            "value": "EOL within 6 months",
+            "selected": false
+          },
+          {
+            "text": "EOL within 12 months",
+            "value": "EOL within 12 months",
+            "selected": false
+          },
+          {
+            "text": "Supported",
+            "value": "Supported",
+            "selected": false
+          },
+          {
+            "text": "Unknown",
+            "value": "Unknown",
+            "selected": false
+          }
+        ],
+        "hide": 0
+      },
+      {
+        "name": "product",
+        "label": "Live lookup products",
+        "type": "custom",
+        "multi": true,
+        "includeAll": false,
+        "hide": 0,
+        "query": "windows-server,windows,ubuntu,rhel,azure-kubernetes-service,kubernetes,fortios,mssqlserver,msexchange,sharepoint,esxi,vcenter,veeam-backup-and-replication,dotnet,dotnetfx,powershell,python,nodejs,php,tomcat,nginx,apache-http-server,openssl,postgresql,mysql,grafana,azure-devops-server,oracle-jdk,eclipse-temurin",
+        "current": {
+          "text": [
+            "windows-server",
+            "ubuntu",
+            "rhel",
+            "azure-kubernetes-service",
+            "fortios",
+            "mssqlserver",
+            "msexchange",
+            "dotnet"
+          ],
+          "value": [
+            "windows-server",
+            "ubuntu",
+            "rhel",
+            "azure-kubernetes-service",
+            "fortios",
+            "mssqlserver",
+            "msexchange",
+            "dotnet"
+          ]
+        },
+        "options": [
+          {
+            "text": "windows-server",
+            "value": "windows-server",
+            "selected": true
+          },
+          {
+            "text": "windows",
+            "value": "windows",
+            "selected": false
+          },
+          {
+            "text": "ubuntu",
+            "value": "ubuntu",
+            "selected": true
+          },
+          {
+            "text": "rhel",
+            "value": "rhel",
+            "selected": true
+          },
+          {
+            "text": "azure-kubernetes-service",
+            "value": "azure-kubernetes-service",
+            "selected": true
+          },
+          {
+            "text": "kubernetes",
+            "value": "kubernetes",
+            "selected": false
+          },
+          {
+            "text": "fortios",
+            "value": "fortios",
+            "selected": true
+          },
+          {
+            "text": "mssqlserver",
+            "value": "mssqlserver",
+            "selected": true
+          },
+          {
+            "text": "msexchange",
+            "value": "msexchange",
+            "selected": true
+          },
+          {
+            "text": "sharepoint",
+            "value": "sharepoint",
+            "selected": false
+          },
+          {
+            "text": "esxi",
+            "value": "esxi",
+            "selected": false
+          },
+          {
+            "text": "vcenter",
+            "value": "vcenter",
+            "selected": false
+          },
+          {
+            "text": "veeam-backup-and-replication",
+            "value": "veeam-backup-and-replication",
+            "selected": false
+          },
+          {
+            "text": "dotnet",
+            "value": "dotnet",
+            "selected": true
+          },
+          {
+            "text": "dotnetfx",
+            "value": "dotnetfx",
+            "selected": false
+          },
+          {
+            "text": "powershell",
+            "value": "powershell",
+            "selected": false
+          },
+          {
+            "text": "python",
+            "value": "python",
+            "selected": false
+          },
+          {
+            "text": "nodejs",
+            "value": "nodejs",
+            "selected": false
+          },
+          {
+            "text": "php",
+            "value": "php",
+            "selected": false
+          },
+          {
+            "text": "tomcat",
+            "value": "tomcat",
+            "selected": false
+          },
+          {
+            "text": "nginx",
+            "value": "nginx",
+            "selected": false
+          },
+          {
+            "text": "apache-http-server",
+            "value": "apache-http-server",
+            "selected": false
+          },
+          {
+            "text": "openssl",
+            "value": "openssl",
+            "selected": false
+          },
+          {
+            "text": "postgresql",
+            "value": "postgresql",
+            "selected": false
+          },
+          {
+            "text": "mysql",
+            "value": "mysql",
+            "selected": false
+          },
+          {
+            "text": "grafana",
+            "value": "grafana",
+            "selected": false
+          },
+          {
+            "text": "azure-devops-server",
+            "value": "azure-devops-server",
+            "selected": false
+          },
+          {
+            "text": "oracle-jdk",
+            "value": "oracle-jdk",
+            "selected": false
+          },
+          {
+            "text": "eclipse-temurin",
+            "value": "eclipse-temurin",
+            "selected": false
+          }
+        ]
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "EOL catalogue — Xensam inventory + endoflife.date",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Already EOL",
+      "description": "Release cycles past end of life with no extended support option. Click to list these releases in the table below.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "${catalogue_url}",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "summary",
+          "columns": [
+            {
+              "selector": "eol",
+              "text": "Already EOL",
+              "type": "number"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "red"
+          },
+          "unit": "none",
+          "decimals": 0,
+          "links": [
+            {
+              "title": "Show EOL releases in the table",
+              "url": "/d/cabi-software-eol/?var-ds=${ds}&${catalogue_url:queryparam}&var-status=EOL&${__url_time_range}",
+              "oneClick": true
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "EOL - extended support only",
+      "description": "Past standard support but covered by a paid extension if bought: Ubuntu Pro ESM, RHEL ELS, AKS LTS, Windows ESU. Click to list these releases in the table below.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "${catalogue_url}",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "summary",
+          "columns": [
+            {
+              "selector": "eolExtended",
+              "text": "EOL - extended support only",
+              "type": "number"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "dark-orange"
+          },
+          "unit": "none",
+          "decimals": 0,
+          "links": [
+            {
+              "title": "Show EOL - extended support only releases in the table",
+              "url": "/d/cabi-software-eol/?var-ds=${ds}&${catalogue_url:queryparam}&var-status=EOL%20-%20extended%20support%20only&${__url_time_range}",
+              "oneClick": true
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "EOL ≤ 6 months",
+      "description": "Click to list these releases in the table below.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 8,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "${catalogue_url}",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "summary",
+          "columns": [
+            {
+              "selector": "eolWithin6m",
+              "text": "EOL ≤ 6 months",
+              "type": "number"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "unit": "none",
+          "decimals": 0,
+          "links": [
+            {
+              "title": "Show EOL within 6 months releases in the table",
+              "url": "/d/cabi-software-eol/?var-ds=${ds}&${catalogue_url:queryparam}&var-status=EOL%20within%206%20months&${__url_time_range}",
+              "oneClick": true
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "EOL ≤ 12 months",
+      "description": "Click to list these releases in the table below.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 11,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "${catalogue_url}",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "summary",
+          "columns": [
+            {
+              "selector": "eolWithin12m",
+              "text": "EOL ≤ 12 months",
+              "type": "number"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "yellow"
+          },
+          "unit": "none",
+          "decimals": 0,
+          "links": [
+            {
+              "title": "Show EOL within 12 months releases in the table",
+              "url": "/d/cabi-software-eol/?var-ds=${ds}&${catalogue_url:queryparam}&var-status=EOL%20within%2012%20months&${__url_time_range}",
+              "oneClick": true
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Supported",
+      "description": "Click to list these releases in the table below.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 14,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "${catalogue_url}",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "summary",
+          "columns": [
+            {
+              "selector": "supported",
+              "text": "Supported",
+              "type": "number"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "unit": "none",
+          "decimals": 0,
+          "links": [
+            {
+              "title": "Show Supported releases in the table",
+              "url": "/d/cabi-software-eol/?var-ds=${ds}&${catalogue_url:queryparam}&var-status=Supported&${__url_time_range}",
+              "oneClick": true
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Installs on EOL software",
+      "description": "Installs/devices on EOL releases (including extended-support-only). Click to list these releases in the table below.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 17,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "${catalogue_url}",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "summary",
+          "columns": [
+            {
+              "selector": "eolInstalls",
+              "text": "Installs on EOL software",
+              "type": "number"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "dark-red"
+          },
+          "unit": "none",
+          "decimals": 0,
+          "links": [
+            {
+              "title": "Show all EOL releases in the table",
+              "url": "/d/cabi-software-eol/?var-ds=${ds}&${catalogue_url:queryparam}&var-status=Any%20EOL&${__url_time_range}",
+              "oneClick": true
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Unknown",
+      "description": "Releases whose cycle couldn't be matched, or custom products with no dates yet. Click to list these releases in the table below.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 21,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "${catalogue_url}",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "summary",
+          "columns": [
+            {
+              "selector": "unknown",
+              "text": "Unknown",
+              "type": "number"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#8e8e8e"
+          },
+          "unit": "none",
+          "decimals": 0,
+          "links": [
+            {
+              "title": "Show Unknown releases in the table",
+              "url": "/d/cabi-software-eol/?var-ds=${ds}&${catalogue_url:queryparam}&var-status=Unknown&${__url_time_range}",
+              "oneClick": true
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Software EOL catalogue (status: $status)",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "description": "One row per OS / component release cycle (from Get-LifecycleInventory.ps1 or a Xensam export, plus manual-inventory.csv). Use the column filters to show e.g. Category = Runtime for .NET. Sorted by days to EOL.",
+      "gridPos": {
+        "h": 16,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "${catalogue_url}",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "items",
+          "columns": [
+            {
+              "selector": "product",
+              "text": "Product",
+              "type": "string"
+            },
+            {
+              "selector": "release",
+              "text": "Release",
+              "type": "string"
+            },
+            {
+              "selector": "category",
+              "text": "Category",
+              "type": "string"
+            },
+            {
+              "selector": "owner",
+              "text": "Owner",
+              "type": "string"
+            },
+            {
+              "selector": "deviceCount",
+              "text": "Devices",
+              "type": "number"
+            },
+            {
+              "selector": "installs",
+              "text": "Installs",
+              "type": "number"
+            },
+            {
+              "selector": "versionsSeen",
+              "text": "Versions seen",
+              "type": "string"
+            },
+            {
+              "selector": "endOfActive",
+              "text": "End of active support",
+              "type": "string"
+            },
+            {
+              "selector": "eolDate",
+              "text": "EOL date",
+              "type": "string"
+            },
+            {
+              "selector": "extendedSupportEnd",
+              "text": "Extended support ends",
+              "type": "string"
+            },
+            {
+              "selector": "daysToEol",
+              "text": "Days to EOL",
+              "type": "number"
+            },
+            {
+              "selector": "status",
+              "text": "status",
+              "type": "string"
+            },
+            {
+              "selector": "latestPatch",
+              "text": "Latest patch",
+              "type": "string"
+            },
+            {
+              "selector": "devices",
+              "text": "Device names",
+              "type": "string"
+            },
+            {
+              "selector": "matchedBy",
+              "text": "Matched by",
+              "type": "string"
+            },
+            {
+              "selector": "link",
+              "text": "Lifecycle",
+              "type": "string"
+            },
+            {
+              "selector": "slug",
+              "text": "slug",
+              "type": "string"
+            },
+            {
+              "selector": "notes",
+              "text": "Notes",
+              "type": "string"
+            }
+          ],
+          "filters": [],
+          "filterExpression": "'${status}' == 'All' || status == '${status}' || ('${status}' == 'Any EOL' && (status == 'EOL' || status == 'EOL - extended support only'))"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "indexByName": {},
+            "renameByName": {
+              "status": "Status"
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "slug": true
+            },
+            "indexByName": {},
+            "renameByName": {}
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": [
+          {
+            "displayName": "Days to EOL",
+            "desc": false
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true,
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "EOL": {
+                        "text": "EOL",
+                        "color": "red",
+                        "index": 0
+                      },
+                      "EOL - extended support only": {
+                        "text": "EOL – extended support only",
+                        "color": "dark-orange",
+                        "index": 5
+                      },
+                      "EOL within 6 months": {
+                        "text": "EOL ≤ 6 months",
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "EOL within 12 months": {
+                        "text": "EOL ≤ 12 months",
+                        "color": "yellow",
+                        "index": 2
+                      },
+                      "Supported": {
+                        "text": "Supported",
+                        "color": "green",
+                        "index": 3
+                      },
+                      "Unknown": {
+                        "text": "Unknown",
+                        "color": "#8e8e8e",
+                        "index": 4
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 190
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Days to EOL"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 181
+                    },
+                    {
+                      "color": "green",
+                      "value": 366
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "suffix: days"
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Lifecycle"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open on endoflife.date",
+                    "url": "${__value.raw}",
+                    "targetBlank": true
+                  }
+                ]
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": ".*",
+                      "result": {
+                        "text": "endoflife.date ↗"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Product"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 300
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Installs"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "type": "barchart",
+      "title": "Release cycles reaching EOL by year",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 21
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "${catalogue_url}",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "byYear",
+          "columns": [
+            {
+              "selector": "year",
+              "text": "Year",
+              "type": "string"
+            },
+            {
+              "selector": "releases",
+              "text": "Release cycles",
+              "type": "number"
+            },
+            {
+              "selector": "installs",
+              "text": "Installs",
+              "type": "number"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "vertical",
+        "xField": "Year",
+        "showValue": "auto",
+        "groupWidth": 0.7,
+        "barWidth": 0.9,
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "table",
+      "title": "Xensam products not yet mapped (add to product-map.csv)",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "description": "Top 200 Xensam products with no endoflife.date mapping, by install count. Many (agents, utilities) won't have lifecycle data — map the ones that matter.",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 21
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "${catalogue_url}",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "unmapped",
+          "columns": [
+            {
+              "selector": "product",
+              "text": "Product",
+              "type": "string"
+            },
+            {
+              "selector": "publisher",
+              "text": "Publisher",
+              "type": "string"
+            },
+            {
+              "selector": "installs",
+              "text": "Installs",
+              "type": "number"
+            },
+            {
+              "selector": "versions",
+              "text": "Versions",
+              "type": "string"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Installs",
+            "desc": true
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "Catalogue generated (UTC)",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 24,
+        "x": 0,
+        "y": 30
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "${catalogue_url}",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "generatedUtc",
+              "text": "Generated",
+              "type": "string"
+            },
+            {
+              "selector": "source",
+              "text": "Source",
+              "type": "string"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "vertical",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 13,
+      "type": "row",
+      "title": "Live lookup — all release cycles from endoflife.date (pick products above)",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 33
+      },
+      "panels": []
+    },
+    {
+      "id": 14,
+      "type": "table",
+      "title": "$product",
+      "repeat": "product",
+      "repeatDirection": "h",
+      "maxPerRow": 2,
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 34
+      },
+      "links": [
+        {
+          "title": "endoflife.date/$product",
+          "url": "https://endoflife.date/${product}",
+          "targetBlank": true
+        }
+      ],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "https://endoflife.date/api/v1/products/${product}",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "result.releases",
+          "columns": [
+            {
+              "selector": "name",
+              "text": "Cycle",
+              "type": "string"
+            },
+            {
+              "selector": "label",
+              "text": "Release",
+              "type": "string"
+            },
+            {
+              "selector": "releaseDate",
+              "text": "Released",
+              "type": "string"
+            },
+            {
+              "selector": "eoasFrom",
+              "text": "End of active support",
+              "type": "string"
+            },
+            {
+              "selector": "eolFrom",
+              "text": "EOL date",
+              "type": "string"
+            },
+            {
+              "selector": "eoesFrom",
+              "text": "Extended support ends",
+              "type": "string"
+            },
+            {
+              "selector": "isEol",
+              "text": "EOL?",
+              "type": "string"
+            },
+            {
+              "selector": "isMaintained",
+              "text": "Maintained?",
+              "type": "string"
+            },
+            {
+              "selector": "latest.name",
+              "text": "Latest patch",
+              "type": "string"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "EOL?"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "true": {
+                        "text": "EOL",
+                        "color": "red",
+                        "index": 0
+                      },
+                      "false": {
+                        "text": "Supported",
+                        "color": "green",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Maintained?"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "true": {
+                        "text": "Yes",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "false": {
+                        "text": "No",
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

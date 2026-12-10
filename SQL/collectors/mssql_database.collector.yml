@@ -1,0 +1,102 @@
+# Databases, files, I/O and volumes - at most once a minute.
+collector_name: mssql_database
+min_interval: 60s
+metrics:
+  - metric_name: mssql_database_online
+    type: gauge
+    help: '1 = database ONLINE, 0 = any other state (RESTORING, RECOVERING, SUSPECT, OFFLINE, EMERGENCY...).'
+    key_labels: [database, state, recovery_model, log_reuse_wait]
+    values: [online]
+    query: |
+      SELECT name AS [database], state_desc AS state, recovery_model_desc AS recovery_model,
+             ISNULL(log_reuse_wait_desc, N'') AS log_reuse_wait,
+             CAST(CASE WHEN state = 0 THEN 1 ELSE 0 END AS float) AS online
+      FROM sys.databases
+      WHERE source_database_id IS NULL          -- not database snapshots
+
+  - metric_name: mssql_database_size_bytes
+    type: gauge
+    help: 'Allocated size of the database files by type (data / log / other = FILESTREAM, full-text).'
+    key_labels: [database, type]
+    values: [bytes]
+    query: |
+      SELECT ISNULL(DB_NAME(database_id), CAST(database_id AS nvarchar(10))) AS [database],
+             CASE type WHEN 0 THEN 'data' WHEN 1 THEN 'log' ELSE 'other' END AS type,
+             CAST(SUM(CAST(size AS bigint)) AS float) * 8192 AS bytes
+      FROM sys.master_files
+      GROUP BY database_id, CASE type WHEN 0 THEN 'data' WHEN 1 THEN 'log' ELSE 'other' END
+
+  - metric_name: mssql_log_used_percent
+    type: gauge
+    help: 'Percent of the transaction log file in use (high + log_reuse_wait LOG_BACKUP = log backups not running).'
+    key_labels: [database]
+    values: [pct]
+    query: |
+      SELECT RTRIM(instance_name) AS [database], CAST(cntr_value AS float) AS pct
+      FROM sys.dm_os_performance_counters
+      WHERE RTRIM(object_name) LIKE N'%:Databases' AND RTRIM(counter_name) = N'Percent Log Used'
+        AND RTRIM(instance_name) NOT IN (N'_Total', N'mssqlsystemresource')
+
+  - metric_name: mssql_database_transactions_total
+    type: counter
+    help: 'Transactions started in each database (use rate()).'
+    key_labels: [database]
+    values: [tx]
+    query: |
+      SELECT RTRIM(instance_name) AS [database], CAST(cntr_value AS float) AS tx
+      FROM sys.dm_os_performance_counters
+      WHERE RTRIM(object_name) LIKE N'%:Databases' AND RTRIM(counter_name) = N'Transactions/sec'
+        AND RTRIM(instance_name) NOT IN (N'_Total', N'mssqlsystemresource')
+
+  # File I/O per database and file type. Latency = rate(stall) / rate(operations).
+  - metric_name: mssql_io_reads_total
+    type: counter
+    help: 'Reads from database files.'
+    key_labels: [database, file_type]
+    values: [reads]
+    query_ref: io
+  - metric_name: mssql_io_writes_total
+    type: counter
+    help: 'Writes to database files.'
+    key_labels: [database, file_type]
+    values: [writes]
+    query_ref: io
+  - metric_name: mssql_io_read_bytes_total
+    type: counter
+    help: 'Bytes read from database files.'
+    key_labels: [database, file_type]
+    values: [read_bytes]
+    query_ref: io
+  - metric_name: mssql_io_written_bytes_total
+    type: counter
+    help: 'Bytes written to database files.'
+    key_labels: [database, file_type]
+    values: [written_bytes]
+    query_ref: io
+  - metric_name: mssql_io_read_stall_seconds_total
+    type: counter
+    help: 'Time spent waiting for reads from database files.'
+    key_labels: [database, file_type]
+    values: [read_stall]
+    query_ref: io
+  - metric_name: mssql_io_write_stall_seconds_total
+    type: counter
+    help: 'Time spent waiting for writes to database files.'
+    key_labels: [database, file_type]
+    values: [write_stall]
+    query_ref: io
+
+queries:
+  - query_name: io
+    query: |
+      SELECT ISNULL(DB_NAME(vfs.database_id), CAST(vfs.database_id AS nvarchar(10))) AS [database],
+             CASE mf.type WHEN 1 THEN 'log' ELSE 'data' END AS file_type,
+             CAST(SUM(vfs.num_of_reads) AS float)            AS reads,
+             CAST(SUM(vfs.num_of_writes) AS float)           AS writes,
+             CAST(SUM(vfs.num_of_bytes_read) AS float)       AS read_bytes,
+             CAST(SUM(vfs.num_of_bytes_written) AS float)    AS written_bytes,
+             CAST(SUM(vfs.io_stall_read_ms) AS float) / 1000.0  AS read_stall,
+             CAST(SUM(vfs.io_stall_write_ms) AS float) / 1000.0 AS write_stall
+      FROM sys.dm_io_virtual_file_stats(NULL, NULL) vfs
+      JOIN sys.master_files mf ON mf.database_id = vfs.database_id AND mf.file_id = vfs.file_id
+      GROUP BY vfs.database_id, CASE mf.type WHEN 1 THEN 'log' ELSE 'data' END

@@ -1,0 +1,32 @@
+# Prometheus alerts for Heimdal patching. kubectl apply -f heimdal-alerts.yaml
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-heimdal-alerts
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+  - name: heimdal-patching
+    rules:
+    - alert: HeimdalCollectorDown
+      expr: time() - max(heimdal_collector_last_run_timestamp) > 3 * 3600 or max(heimdal_section_ok{section="clients"}) == 0
+      for: 30m
+      labels: {severity: warning}
+      annotations:
+        summary: Heimdal patching collector has not run successfully for 3 hours
+        description: Check kubectl -n monitoring logs job/<latest heimdal-collector job> (401/403 = API key or trusted IP).
+    - alert: ServersCriticalUpdatesOver14Days
+      expr: sum(heimdal_endpoints_by_state{type="Server",state="Critical/Important missing > 14 days"}) > 0
+      for: 2h
+      labels: {severity: warning}
+      annotations:
+        summary: '{{ $value }} server(s) have critical/important updates missing for more than 14 days'
+        description: Cyber Essentials automatic fail. See the Heimdal Patching dashboard, 'Endpoints not compliant' table.
+    - alert: PatchComplianceBelowTarget
+      expr: 100 * sum(heimdal_endpoints_compliant) / sum(heimdal_endpoints_active) < 90
+      for: 24h
+      labels: {severity: info}
+      annotations:
+        summary: 'Heimdal patch compliance is {{ $value | printf "%.0f" }}% (target 98%)'

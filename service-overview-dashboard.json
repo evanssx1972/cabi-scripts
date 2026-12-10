@@ -1,0 +1,1659 @@
+{
+  "title": "Service Health Overview",
+  "uid": "cabi-overview",
+  "tags": [
+    "overview",
+    "cabi"
+  ],
+  "description": "One page for everything IT Operations watches: on-prem Kubernetes, AKS, WhatsUp Gold, UptimeRobot (websites + Operations) and internal sites.",
+  "timezone": "browser",
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "1m",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "schemaVersion": 39,
+  "version": 2,
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Data source",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {
+          "text": "Prometheus",
+          "value": "Prometheus"
+        },
+        "hide": 2,
+        "refresh": 1,
+        "regex": "",
+        "options": []
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "CABI dashboards",
+      "type": "dashboards",
+      "tags": [
+        "cabi"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Overall",
+      "description": "Total problems across every source on this page. Each tile on the right shows where they are.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "clamp_min((count(kube_node_status_condition{condition=\"Ready\",status=\"true\"} == 0) or vector(0)) + (count(max by (namespace, pod) (kube_pod_container_status_waiting_reason{reason=\"CrashLoopBackOff\"}) == 1) or vector(0)) + (max(cabi_health_problems{job=\"k8s-health-summary\"}) or vector(0)), 0) + clamp_min(((max(cabi_health_problems{job=\"aks-health-summary\"})) and on () (time() - max(cabi_health_last_run_timestamp_seconds{job=\"aks-health-summary\"}) < 39600)) or on () vector(-1), 0) + clamp_min(((count(wug_device_status == 1 or wug_device_status == 2) or vector(0)) and on () (time() - max(wug_collector_last_run_timestamp) < 900)) or on () vector(-1), 0) + clamp_min(((count(uptimerobot_monitor_up{account=\"main\"} == 0) or vector(0)) and on () (time() - max(uptimerobot_collector_last_run_timestamp{account=\"main\"}) < 1200)) or on () vector(-1), 0) + clamp_min(((count(uptimerobot_monitor_up{account=\"operations\"} == 0) or vector(0)) and on () (time() - max(uptimerobot_collector_last_run_timestamp{account=\"operations\"}) < 1200)) or on () vector(-1), 0) + clamp_min(count(probe_success{job=~\".*blackbox.*\"} == 0) or vector(0), 0)",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: issues",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "ALL OK",
+                  "color": "green",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "NO DATA",
+          "links": [
+            {
+              "title": "What needs attention?",
+              "url": "/d/cabi-overview?viewPanel=panel-16&${__url_time_range}",
+              "targetBlank": false
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "valueSize": 64
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Kubernetes (on-prem)",
+      "description": "Nodes not Ready, pods in CrashLoopBackOff, plus problems in the last k8s-health-summary report. Click to open its dashboard.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(count(kube_node_status_condition{condition=\"Ready\",status=\"true\"} == 0) or vector(0)) + (count(max by (namespace, pod) (kube_pod_container_status_waiting_reason{reason=\"CrashLoopBackOff\"}) == 1) or vector(0)) + (max(cabi_health_problems{job=\"k8s-health-summary\"}) or vector(0))",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: problems",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "NO DATA",
+                  "color": "#808080",
+                  "index": 0
+                },
+                "0": {
+                  "text": "OK",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 3
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "NO DATA",
+          "links": [
+            {
+              "title": "Open Kubernetes (on-prem)",
+              "url": "/d/cabi-k8s-health?${__url_time_range}",
+              "targetBlank": false
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "AKS",
+      "description": "Problems in the last aks-health-summary report (runs 06, 09, 12, 15, 17, 20). NO DATA if no report for 11 hours. Click to open its dashboard.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "((max(cabi_health_problems{job=\"aks-health-summary\"})) and on () (time() - max(cabi_health_last_run_timestamp_seconds{job=\"aks-health-summary\"}) < 39600)) or on () vector(-1)",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: problems",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "NO DATA",
+                  "color": "#808080",
+                  "index": 0
+                },
+                "0": {
+                  "text": "OK",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 3
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "NO DATA",
+          "links": [
+            {
+              "title": "Open AKS",
+              "url": "/d/cabi-aks-health?${__url_time_range}",
+              "targetBlank": false
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "WhatsUp Gold",
+      "description": "Devices down or with monitors down in WhatsUp Gold. NO DATA if the collector hasn't reported for 15 minutes. Click to open its dashboard.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "((count(wug_device_status == 1 or wug_device_status == 2) or vector(0)) and on () (time() - max(wug_collector_last_run_timestamp) < 900)) or on () vector(-1)",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: problems",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "NO DATA",
+                  "color": "#808080",
+                  "index": 0
+                },
+                "0": {
+                  "text": "OK",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 3
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "NO DATA",
+          "links": [
+            {
+              "title": "Open WhatsUp Gold",
+              "url": "/d/cabi-wug?${__url_time_range}",
+              "targetBlank": false
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "UptimeRobot - websites",
+      "description": "Monitors down in the main UptimeRobot account (checked from the internet). Click to open its dashboard.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 5,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "((count(uptimerobot_monitor_up{account=\"main\"} == 0) or vector(0)) and on () (time() - max(uptimerobot_collector_last_run_timestamp{account=\"main\"}) < 1200)) or on () vector(-1)",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: problems",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "NO DATA",
+                  "color": "#808080",
+                  "index": 0
+                },
+                "0": {
+                  "text": "OK",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 3
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "NO DATA",
+          "links": [
+            {
+              "title": "Open UptimeRobot - websites",
+              "url": "/d/cabi-uptimerobot?${__url_time_range}",
+              "targetBlank": false
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "UptimeRobot - Operations",
+      "description": "Monitors down in the Operations UptimeRobot account. Click to open its dashboard.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "((count(uptimerobot_monitor_up{account=\"operations\"} == 0) or vector(0)) and on () (time() - max(uptimerobot_collector_last_run_timestamp{account=\"operations\"}) < 1200)) or on () vector(-1)",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: problems",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "NO DATA",
+                  "color": "#808080",
+                  "index": 0
+                },
+                "0": {
+                  "text": "OK",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 3
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "NO DATA",
+          "links": [
+            {
+              "title": "Open UptimeRobot - Operations",
+              "url": "/d/cabi-uptimerobot-ops?${__url_time_range}",
+              "targetBlank": false
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Internal sites",
+      "description": "Internal sites failing their Blackbox check (no reply or 5xx). Click to open its dashboard.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 5,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count(probe_success{job=~\".*blackbox.*\"} == 0) or vector(0)",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: problems",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "NO DATA",
+                  "color": "#808080",
+                  "index": 0
+                },
+                "0": {
+                  "text": "OK",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 3
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "NO DATA",
+          "links": [
+            {
+              "title": "Open Internal sites",
+              "url": "/d/cabi-k8s-health?${__url_time_range}",
+              "targetBlank": false
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 8,
+      "type": "row",
+      "title": "What is being watched",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "K8s nodes ready",
+      "description": "How many of the things this source watches are OK right now (OK / total).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 4,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(count(kube_node_status_condition{condition=\"Ready\",status=\"true\"} == 1)) or vector(0)",
+          "refId": "A",
+          "legendFormat": "OK",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(count(kube_node_status_condition{condition=\"Ready\",status=\"true\"})) or vector(0)",
+          "refId": "B",
+          "legendFormat": "Total",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "-"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "orientation": "horizontal",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 20
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "AKS checks healthy",
+      "description": "How many of the things this source watches are OK right now (OK / total).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 11,
+        "w": 4,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(count(cabi_health_component_status{job=\"aks-health-summary\"} == 1)) or vector(0)",
+          "refId": "A",
+          "legendFormat": "OK",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(count(cabi_health_component_status{job=\"aks-health-summary\"} >= 0)) or vector(0)",
+          "refId": "B",
+          "legendFormat": "Total",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "-"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "orientation": "horizontal",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 20
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "WUG devices up",
+      "description": "How many of the things this source watches are OK right now (OK / total).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 11,
+        "w": 4,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(count(wug_device_status == 0)) or vector(0)",
+          "refId": "A",
+          "legendFormat": "OK",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(count(wug_device_status)) or vector(0)",
+          "refId": "B",
+          "legendFormat": "Total",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "-"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "orientation": "horizontal",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 20
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "Websites up",
+      "description": "How many of the things this source watches are OK right now (OK / total).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 11,
+        "w": 4,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(count(uptimerobot_monitor_up{account=\"main\"} == 1)) or vector(0)",
+          "refId": "A",
+          "legendFormat": "OK",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(count(uptimerobot_monitor_up{account=\"main\"})) or vector(0)",
+          "refId": "B",
+          "legendFormat": "Total",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "-"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "orientation": "horizontal",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 20
+        }
+      }
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "Operations monitors up",
+      "description": "How many of the things this source watches are OK right now (OK / total).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 11,
+        "w": 4,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(count(uptimerobot_monitor_up{account=\"operations\"} == 1)) or vector(0)",
+          "refId": "A",
+          "legendFormat": "OK",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(count(uptimerobot_monitor_up{account=\"operations\"})) or vector(0)",
+          "refId": "B",
+          "legendFormat": "Total",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "-"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "orientation": "horizontal",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 20
+        }
+      }
+    },
+    {
+      "id": 14,
+      "type": "stat",
+      "title": "Internal sites up",
+      "description": "How many of the things this source watches are OK right now (OK / total).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 11,
+        "w": 4,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(count(probe_success{job=~\".*blackbox.*\"} == 1)) or vector(0)",
+          "refId": "A",
+          "legendFormat": "OK",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(count(probe_success{job=~\".*blackbox.*\"})) or vector(0)",
+          "refId": "B",
+          "legendFormat": "Total",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "-"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "orientation": "horizontal",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 20
+        }
+      }
+    },
+    {
+      "id": 15,
+      "type": "row",
+      "title": "Needs attention",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 16,
+      "type": "table",
+      "title": "What needs attention",
+      "description": "Everything not OK right now, from every source. Down items first, then warnings. Click a source to open its dashboard.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 15,
+        "h": 12
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(max by (source, item, detail, dash) (label_replace(label_replace(label_replace(label_replace(kube_node_status_condition{condition=\"Ready\",status=\"true\"} == 0, \"source\", \"Kubernetes (on-prem)\", \"\", \"\"), \"item\", \"$1\", \"node\", \"(.*)\"), \"detail\", \"Node not Ready\", \"\", \"\"), \"dash\", \"cabi-k8s-health\", \"\", \"\")) * 0 + 2)\nor (max by (source, item, detail, dash) (label_replace(label_replace(label_replace(label_replace(max by (namespace, pod) (kube_pod_container_status_waiting_reason{reason=\"CrashLoopBackOff\"}) == 1, \"source\", \"Kubernetes (on-prem)\", \"\", \"\"), \"item\", \"$1\", \"pod\", \"(.*)\"), \"detail\", \"CrashLoopBackOff in namespace $1\", \"namespace\", \"(.*)\"), \"dash\", \"cabi-k8s-health\", \"\", \"\")) * 0 + 1)\nor (max by (source, item, detail, dash) (label_replace(label_replace(label_replace(label_replace(cabi_health_component_detail{job=\"k8s-health-summary\",status!~\"HEALTHY|OK|DISABLED|INFO|PLANNED\"}, \"source\", \"Kubernetes (on-prem)\", \"\", \"\"), \"item\", \"$1\", \"component\", \"(.*)\"), \"detail\", \"$1\", \"detail\", \"(.*)\"), \"dash\", \"cabi-k8s-health\", \"\", \"\")) * 0 + 1)\nor (max by (source, item, detail, dash) (label_replace(label_replace(label_replace(label_replace(cabi_health_component_detail{job=\"aks-health-summary\",status!~\"HEALTHY|OK|DISABLED|INFO|PLANNED\"}, \"source\", \"AKS\", \"\", \"\"), \"item\", \"$1\", \"component\", \"(.*)\"), \"detail\", \"$1\", \"detail\", \"(.*)\"), \"dash\", \"cabi-aks-health\", \"\", \"\")) * 0 + 1)\nor (max by (source, item, detail, dash) (label_replace(label_replace(label_replace(label_replace(wug_device_status == 2, \"source\", \"WhatsUp Gold\", \"\", \"\"), \"item\", \"$1\", \"name\", \"(.*)\"), \"detail\", \"Device down ($1)\", \"address\", \"(.*)\"), \"dash\", \"cabi-wug\", \"\", \"\")) * 0 + 2)\nor (max by (source, item, detail, dash) (label_replace(label_replace(label_replace(label_replace(wug_device_down_monitor and on (id) (wug_device_status == 1), \"source\", \"WhatsUp Gold\", \"\", \"\"), \"item\", \"$1\", \"name\", \"(.*)\"), \"detail\", \"Monitor down: $1\", \"monitor\", \"(.*)\"), \"dash\", \"cabi-wug\", \"\", \"\")) * 0 + 1)\nor (max by (source, item, detail, dash) (label_replace(label_replace(label_replace(label_replace(uptimerobot_monitor_up{account=\"main\"} == 0, \"source\", \"UptimeRobot - websites\", \"\", \"\"), \"item\", \"$1\", \"name\", \"(.*)\"), \"detail\", \"Down: $1\", \"url\", \"(.*)\"), \"dash\", \"cabi-uptimerobot\", \"\", \"\")) * 0 + 2)\nor (max by (source, item, detail, dash) (label_replace(label_replace(label_replace(label_replace(uptimerobot_monitor_up{account=\"operations\"} == 0, \"source\", \"UptimeRobot - Operations\", \"\", \"\"), \"item\", \"$1\", \"name\", \"(.*)\"), \"detail\", \"Down: $1\", \"url\", \"(.*)\"), \"dash\", \"cabi-uptimerobot-ops\", \"\", \"\")) * 0 + 2)\nor (max by (source, item, detail, dash) (label_replace(label_replace(label_replace(label_replace(probe_success{job=~\".*blackbox.*\"} == 0, \"source\", \"Internal sites\", \"\", \"\"), \"item\", \"$1\", \"instance\", \"(.*)\"), \"detail\", \"Not responding\", \"\", \"\"), \"dash\", \"cabi-k8s-health\", \"\", \"\")) * 0 + 2)",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value": "Severity",
+              "source": "Source",
+              "item": "What",
+              "detail": "Detail",
+              "dash": "dash"
+            },
+            "indexByName": {
+              "Value": 0,
+              "source": 1,
+              "item": 2,
+              "detail": 3,
+              "dash": 4
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          },
+          "noValue": "Nothing needs attention"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Severity"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "2": {
+                        "text": "Down",
+                        "color": "red",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "Warning",
+                        "color": "orange",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Source"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 190
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open this source's dashboard",
+                    "url": "/d/${__data.fields[\"dash\"]}?${__url_time_range}",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "dash"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": [
+          {
+            "displayName": "Severity",
+            "desc": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 17,
+      "type": "table",
+      "title": "Alerts firing now",
+      "description": "Prometheus alerts currently firing (these are what get emailed). Full history on the Alerts dashboard.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 15,
+        "w": 9,
+        "h": 12
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count by (alertname, severity) (ALERTS{alertstate=\"firing\", alertname!~\"Watchdog|InfoInhibitor\"})",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "alertname": "Alert",
+              "severity": "Severity",
+              "Value": "Count"
+            },
+            "indexByName": {
+              "severity": 0,
+              "alertname": 1,
+              "Value": 2
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          },
+          "noValue": "No alerts firing"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Severity"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "critical": {
+                        "color": "red",
+                        "index": 0
+                      },
+                      "warning": {
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "info": {
+                        "color": "blue",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Alert"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open the Alerts dashboard",
+                    "url": "/d/cabi-alerts?${__url_time_range}",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": [
+          {
+            "displayName": "Severity",
+            "desc": false
+          }
+        ]
+      }
+    },
+    {
+      "id": 18,
+      "type": "row",
+      "title": "Over time",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 19,
+      "type": "timeseries",
+      "title": "Problems by source",
+      "description": "Problem count from each source over the selected period - spot when things went wrong and whether several sources were hit at once (a shared cause).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "clamp_min((count(kube_node_status_condition{condition=\"Ready\",status=\"true\"} == 0) or vector(0)) + (count(max by (namespace, pod) (kube_pod_container_status_waiting_reason{reason=\"CrashLoopBackOff\"}) == 1) or vector(0)) + (max(cabi_health_problems{job=\"k8s-health-summary\"}) or vector(0)), 0)",
+          "refId": "A",
+          "legendFormat": "Kubernetes (on-prem)",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "clamp_min(((max(cabi_health_problems{job=\"aks-health-summary\"})) and on () (time() - max(cabi_health_last_run_timestamp_seconds{job=\"aks-health-summary\"}) < 39600)) or on () vector(-1), 0)",
+          "refId": "B",
+          "legendFormat": "AKS",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "clamp_min(((count(wug_device_status == 1 or wug_device_status == 2) or vector(0)) and on () (time() - max(wug_collector_last_run_timestamp) < 900)) or on () vector(-1), 0)",
+          "refId": "C",
+          "legendFormat": "WhatsUp Gold",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "clamp_min(((count(uptimerobot_monitor_up{account=\"main\"} == 0) or vector(0)) and on () (time() - max(uptimerobot_collector_last_run_timestamp{account=\"main\"}) < 1200)) or on () vector(-1), 0)",
+          "refId": "D",
+          "legendFormat": "UptimeRobot - websites",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "clamp_min(((count(uptimerobot_monitor_up{account=\"operations\"} == 0) or vector(0)) and on () (time() - max(uptimerobot_collector_last_run_timestamp{account=\"operations\"}) < 1200)) or on () vector(-1), 0)",
+          "refId": "E",
+          "legendFormat": "UptimeRobot - Operations",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "clamp_min(count(probe_success{job=~\".*blackbox.*\"} == 0) or vector(0), 0)",
+          "refId": "F",
+          "legendFormat": "Internal sites",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "type": "row",
+      "title": "About these metrics",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 37,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 21,
+      "type": "text",
+      "title": "",
+      "transparent": false,
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 24,
+        "h": 11
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**How to use it:** start with the **Overall** tile. If it isn't ALL OK, the coloured tile shows where the problem is. Click it to open that source's dashboard, or check **What needs attention** for the full list.\n\n| Tile | Counts as a problem | Updated |\n| --- | --- | --- |\n| Kubernetes (on-prem) | Nodes not Ready, pods in CrashLoopBackOff, plus problems in the last k8s-health-summary report | Live, plus report 6\u00d7 a day |\n| AKS | Problems in the last aks-health-summary report | 6\u00d7 a day (06, 09, 12, 15, 17, 20) |\n| WhatsUp Gold | Devices down, or up with monitors down (maintenance ignored) | Every 2 min |\n| UptimeRobot - websites / Operations | Monitors down or \"seems down\" (paused ignored) | Every 5 min |\n| Internal sites | Blackbox check failing (no reply or 5xx) | Live |\n\n**Colours:** green **OK** \u00b7 orange/red = number of problems \u00b7 grey **NO DATA** = that feed has stopped (AKS after 11 h, WUG after 15 min, UptimeRobot after 20 min). The page refreshes every minute.\n\n**Alerts:** WhatsUp Gold and UptimeRobot still send their own alerts. Grafana emails only if something is still down after 30 min, if 5+ WUG devices drop at once, or if a feed stops.\n\nCollectors run from cron on kubernetes-master-01 (logs in `/home/its/aks-health/`). Full guide: [Service Health Overview \u2013 team guide](https://claude.ai/artifact/E1LvS25xxo1eAph6bXyytb).",
+        "code": {
+          "language": "plaintext",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        }
+      }
+    }
+  ]
+}

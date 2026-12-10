@@ -1,0 +1,27 @@
+# Last backup per database (from msdb history) - every 5 minutes.
+# Ages are worked out on the SQL Server itself, so its local time zone does not matter.
+# Backups made by Veeam (application-aware) are recorded in msdb too and count here.
+# Only the last 60 days of history are read (msdb.backupset can hold years of rows and has no index the GROUP BY can use).
+# Availability groups: msdb on each replica only knows the backups taken on that replica.
+collector_name: mssql_backup
+min_interval: 5m
+metrics:
+  - metric_name: mssql_backup_age_seconds
+    type: gauge
+    help: 'Seconds since the last full / diff / log backup finished; -1 = none in the last 60 days (or never). Log rows only for FULL and BULK_LOGGED databases.'
+    key_labels: [database, recovery_model, type]
+    values: [age]
+    query: |
+      SELECT d.name AS [database], d.recovery_model_desc AS recovery_model, t.backup_type AS type,
+             CAST(ISNULL(DATEDIFF(minute, b.last_finish, GETDATE()) * 60, -1) AS float) AS age
+      FROM sys.databases d
+      CROSS JOIN (VALUES ('full', 'D'), ('diff', 'I'), ('log', 'L')) t(backup_type, code)
+      LEFT JOIN (SELECT database_name, type, MAX(backup_finish_date) AS last_finish
+                 FROM msdb.dbo.backupset
+                 WHERE backup_finish_date >= DATEADD(day, -60, GETDATE())   -- last 60 days only: fast even when msdb history is never purged
+                 GROUP BY database_name, type) b
+             ON b.database_name = d.name AND b.type = t.code
+      WHERE d.name <> N'tempdb'
+        AND d.source_database_id IS NULL
+        AND d.state = 0
+        AND NOT (t.code = 'L' AND d.recovery_model = 3)   -- SIMPLE recovery has no log backups

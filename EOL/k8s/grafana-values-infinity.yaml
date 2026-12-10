@@ -1,0 +1,30 @@
+# Merge into your Grafana Helm values (grafana/grafana chart).
+# For kube-prometheus-stack, put all of this under a top-level 'grafana:' key. In that chart the dashboard sidecar is
+# usually already on, and you can use 'additionalDataSources:' instead of 'datasources:'.
+# If you already define datasources, add the Infinity entry to your existing list rather than replacing it.
+
+plugins:
+  - yesoreyeram-infinity-datasource     # needs outbound access to grafana.com when the pod starts
+
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Infinity
+        type: yesoreyeram-infinity-datasource
+        uid: infinity
+        editable: true
+        jsonData:
+          allowedHosts:
+            - https://endoflife.date
+            - http://eol-catalogue.monitoring.svc.cluster.local
+
+sidecar:
+  dashboards:
+    enabled: true
+    label: grafana_dashboard
+    labelValue: "1"
+    searchNamespace: ALL
+    folderAnnotation: grafana_folder
+    provider:
+      foldersFromFilesStructure: true

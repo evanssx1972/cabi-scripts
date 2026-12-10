@@ -1,0 +1,2724 @@
+{
+  "title": "Kubernetes Changes (AKS + on-prem)",
+  "uid": "cabi-aks-changes",
+  "tags": [
+    "kubernetes",
+    "aks",
+    "azure",
+    "audit",
+    "cabi"
+  ],
+  "description": "Everything that changed on AKS and the on-prem cluster in the last 30 days: Kubernetes objects, Azure resources, nodes and releases - and, on AKS, who did it.",
+  "timezone": "browser",
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "15m",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "schemaVersion": 39,
+  "version": 3,
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Data source",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {
+          "text": "Prometheus",
+          "value": "Prometheus"
+        },
+        "hide": 2,
+        "refresh": 1,
+        "regex": "",
+        "options": []
+      },
+      {
+        "name": "who_type",
+        "label": "AKS changed by",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "label_values(aks_k8s_change, who_type)",
+        "query": {
+          "query": "label_values(aks_k8s_change, who_type)",
+          "refId": "who_type"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "sort": 1,
+        "hide": 0,
+        "options": [],
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "namespace",
+        "label": "AKS namespace",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "label_values(aks_k8s_change, namespace)",
+        "query": {
+          "query": "label_values(aks_k8s_change, namespace)",
+          "refId": "namespace"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "sort": 1,
+        "hide": 0,
+        "options": [],
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "CABI dashboards",
+      "type": "dashboards",
+      "tags": [
+        "cabi"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "AKS - last 30 days",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Kubernetes changes",
+      "description": "Creates, updates and deletes in Kubernetes by people, pipelines, operators and the admin login (Kubernetes' own housekeeping and leader-election locks excluded).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(aks_k8s_changes_daily) or vector(0)",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "...by people",
+      "description": "Changes made by named people signed in with their own account.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 3,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(aks_k8s_changes_daily{who_type=\"Person\"}) or vector(0)",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "...by shared admin login",
+      "description": "Changes made with the shared cluster-admin credentials (masterclient / clusterAdmin). These cannot be traced to a person - ideally zero.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(aks_k8s_changes_daily{who_type=\"Shared admin login\"}) or vector(0)",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Deletes",
+      "description": "Kubernetes objects deleted by people, pipelines, apps or the admin login (operators' own housekeeping not counted).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 9,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(aks_k8s_change_count{action=~\"delete.*\",who_type!=\"Operator (automatic)\"}) or vector(0)",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Releases",
+      "description": "New app versions rolled out (new ReplicaSets) on AKS.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count(aks_kube_replicaset_created > time() - 30 * 86400) or vector(0)",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Azure changes",
+      "description": "Changes to the AKS cluster and its Azure resources (scaling, upgrades, settings, disks, load balancer...).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(aks_azure_changes_daily) or vector(0)",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Admin credentials downloaded",
+      "description": "Times someone downloaded the cluster-admin credentials from Azure. Worth knowing who and why.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(aks_azure_change_count{operation=~\"(?i).*admin.*credential.*\"}) or vector(0)",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Node / version changes",
+      "description": "Node image, kernel, container runtime or Kubernetes version changes (from the upgrade collector).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 21,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count(cabi_aks_change > time() - 30 * 86400) or vector(0)",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 10,
+      "type": "barchart",
+      "title": "Changes per day",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Kubernetes changes by type of user, plus Azure resource changes, per day.",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (date, who_type) (aks_k8s_changes_daily) or label_replace(sum by (date) (aks_azure_changes_daily), \"who_type\", \"Azure resources\", \"\", \"\")",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "who_type",
+            "rowField": "date",
+            "valueField": "Value",
+            "emptyValue": "zero"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "date\\\\who_type",
+            "renamePattern": "Date"
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Date"
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Person"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pipeline (Azure DevOps)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Operator (automatic)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#808080"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Service account / app"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Shared admin login"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Azure resources"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Other"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5a5a5a"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "stacking": "normal",
+        "orientation": "vertical",
+        "xField": "Date",
+        "xTickLabelRotation": -45,
+        "xTickLabelSpacing": 100,
+        "showValue": "never",
+        "barWidth": 0.9,
+        "groupWidth": 0.7,
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "right"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "type": "row",
+      "title": "On-prem Kubernetes - last 30 days",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 20,
+      "type": "stat",
+      "title": "Releases",
+      "description": "New app versions rolled out (new ReplicaSets) on the on-prem cluster.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count(kube_replicaset_created{cluster=\"\"} > time() - 2592000) or vector(0)",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 21,
+      "type": "stat",
+      "title": "Workload changes",
+      "description": "Spec changes to Deployments, StatefulSets and DaemonSets: releases, config edits, scaling (including autoscaler) and rollbacks.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 15,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(sum(changes(kube_deployment_metadata_generation{cluster=\"\"}[30d])) or vector(0)) + (sum(changes(kube_statefulset_metadata_generation{cluster=\"\"}[30d])) or vector(0)) + (sum(changes(kube_daemonset_metadata_generation{cluster=\"\"}[30d])) or vector(0))",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 22,
+      "type": "stat",
+      "title": "Objects created",
+      "description": "New Deployments, StatefulSets, DaemonSets, CronJobs, Services, Ingresses, ConfigMaps, Secrets, PVCs and Namespaces (Helm release history and token secrets excluded).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 15,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count(max by (kind, namespace, name) (\nlabel_replace(label_replace(max by (namespace, deployment) (kube_deployment_created{cluster=\"\"}) > time() - 2592000, \"kind\", \"Deployment\", \"\", \"\"), \"name\", \"$1\", \"deployment\", \"(.*)\")\nor label_replace(label_replace(max by (namespace, statefulset) (kube_statefulset_created{cluster=\"\"}) > time() - 2592000, \"kind\", \"StatefulSet\", \"\", \"\"), \"name\", \"$1\", \"statefulset\", \"(.*)\")\nor label_replace(label_replace(max by (namespace, daemonset) (kube_daemonset_created{cluster=\"\"}) > time() - 2592000, \"kind\", \"DaemonSet\", \"\", \"\"), \"name\", \"$1\", \"daemonset\", \"(.*)\")\nor label_replace(label_replace(max by (namespace, cronjob) (kube_cronjob_created{cluster=\"\"}) > time() - 2592000, \"kind\", \"CronJob\", \"\", \"\"), \"name\", \"$1\", \"cronjob\", \"(.*)\")\nor label_replace(label_replace(max by (namespace, service) (kube_service_created{cluster=\"\"}) > time() - 2592000, \"kind\", \"Service\", \"\", \"\"), \"name\", \"$1\", \"service\", \"(.*)\")\nor label_replace(label_replace(max by (namespace, ingress) (kube_ingress_created{cluster=\"\"}) > time() - 2592000, \"kind\", \"Ingress\", \"\", \"\"), \"name\", \"$1\", \"ingress\", \"(.*)\")\nor label_replace(label_replace(max by (namespace, configmap) (kube_configmap_created{cluster=\"\",configmap!~\"kube-root-ca.crt|.*-leader.*\"}) > time() - 2592000, \"kind\", \"ConfigMap\", \"\", \"\"), \"name\", \"$1\", \"configmap\", \"(.*)\")\nor label_replace(label_replace(max by (namespace, secret) (kube_secret_created{cluster=\"\",secret!~\"sh\\\\.helm\\\\.release\\\\.v1\\\\..*|.*-token-.*\"}) > time() - 2592000, \"kind\", \"Secret\", \"\", \"\"), \"name\", \"$1\", \"secret\", \"(.*)\")\nor label_replace(label_replace(max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_created{cluster=\"\"}) > time() - 2592000, \"kind\", \"PersistentVolumeClaim\", \"\", \"\"), \"name\", \"$1\", \"persistentvolumeclaim\", \"(.*)\")\nor label_replace(label_replace(max by (namespace) (kube_namespace_created{cluster=\"\"}) > time() - 2592000, \"kind\", \"Namespace\", \"\", \"\"), \"name\", \"$1\", \"namespace\", \"(.*)\")\n)) or vector(0)",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 23,
+      "type": "stat",
+      "title": "Objects deleted",
+      "description": "Objects of those kinds that existed in the last 30 days and are gone now.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 15,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count(max by (kind, namespace, name) (\nlabel_replace(label_replace((max by (namespace, deployment) (last_over_time(timestamp(kube_deployment_created{cluster=\"\"})[30d:15m])) unless on (namespace, deployment) max by (namespace, deployment) (kube_deployment_created{cluster=\"\"})), \"kind\", \"Deployment\", \"\", \"\"), \"name\", \"$1\", \"deployment\", \"(.*)\")\nor label_replace(label_replace((max by (namespace, statefulset) (last_over_time(timestamp(kube_statefulset_created{cluster=\"\"})[30d:15m])) unless on (namespace, statefulset) max by (namespace, statefulset) (kube_statefulset_created{cluster=\"\"})), \"kind\", \"StatefulSet\", \"\", \"\"), \"name\", \"$1\", \"statefulset\", \"(.*)\")\nor label_replace(label_replace((max by (namespace, daemonset) (last_over_time(timestamp(kube_daemonset_created{cluster=\"\"})[30d:15m])) unless on (namespace, daemonset) max by (namespace, daemonset) (kube_daemonset_created{cluster=\"\"})), \"kind\", \"DaemonSet\", \"\", \"\"), \"name\", \"$1\", \"daemonset\", \"(.*)\")\nor label_replace(label_replace((max by (namespace, cronjob) (last_over_time(timestamp(kube_cronjob_created{cluster=\"\"})[30d:15m])) unless on (namespace, cronjob) max by (namespace, cronjob) (kube_cronjob_created{cluster=\"\"})), \"kind\", \"CronJob\", \"\", \"\"), \"name\", \"$1\", \"cronjob\", \"(.*)\")\nor label_replace(label_replace((max by (namespace, service) (last_over_time(timestamp(kube_service_created{cluster=\"\"})[30d:15m])) unless on (namespace, service) max by (namespace, service) (kube_service_created{cluster=\"\"})), \"kind\", \"Service\", \"\", \"\"), \"name\", \"$1\", \"service\", \"(.*)\")\nor label_replace(label_replace((max by (namespace, ingress) (last_over_time(timestamp(kube_ingress_created{cluster=\"\"})[30d:15m])) unless on (namespace, ingress) max by (namespace, ingress) (kube_ingress_created{cluster=\"\"})), \"kind\", \"Ingress\", \"\", \"\"), \"name\", \"$1\", \"ingress\", \"(.*)\")\nor label_replace(label_replace((max by (namespace, configmap) (last_over_time(timestamp(kube_configmap_created{cluster=\"\",configmap!~\"kube-root-ca.crt|.*-leader.*\"})[30d:15m])) unless on (namespace, configmap) max by (namespace, configmap) (kube_configmap_created{cluster=\"\",configmap!~\"kube-root-ca.crt|.*-leader.*\"})), \"kind\", \"ConfigMap\", \"\", \"\"), \"name\", \"$1\", \"configmap\", \"(.*)\")\nor label_replace(label_replace((max by (namespace, secret) (last_over_time(timestamp(kube_secret_created{cluster=\"\",secret!~\"sh\\\\.helm\\\\.release\\\\.v1\\\\..*|.*-token-.*\"})[30d:15m])) unless on (namespace, secret) max by (namespace, secret) (kube_secret_created{cluster=\"\",secret!~\"sh\\\\.helm\\\\.release\\\\.v1\\\\..*|.*-token-.*\"})), \"kind\", \"Secret\", \"\", \"\"), \"name\", \"$1\", \"secret\", \"(.*)\")\nor label_replace(label_replace((max by (namespace, persistentvolumeclaim) (last_over_time(timestamp(kube_persistentvolumeclaim_created{cluster=\"\"})[30d:15m])) unless on (namespace, persistentvolumeclaim) max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_created{cluster=\"\"})), \"kind\", \"PersistentVolumeClaim\", \"\", \"\"), \"name\", \"$1\", \"persistentvolumeclaim\", \"(.*)\")\nor label_replace(label_replace((max by (namespace) (last_over_time(timestamp(kube_namespace_created{cluster=\"\"})[30d:15m])) unless on (namespace) max by (namespace) (kube_namespace_created{cluster=\"\"})), \"kind\", \"Namespace\", \"\", \"\"), \"name\", \"$1\", \"namespace\", \"(.*)\")\n)) or vector(0)",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 24,
+      "type": "stat",
+      "title": "Nodes with version changes",
+      "description": "Nodes whose Kubernetes, kernel, OS image or container runtime version changed (upgrades, patching).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 15,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count(count by (node) (max by (node, kubelet_version, kernel_version, os_image, container_runtime_version) (last_over_time(kube_node_info{cluster=\"\"}[30d]))) > 1) or vector(0)",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 25,
+      "type": "stat",
+      "title": "Node reboots",
+      "description": "Node restarts in the last 30 days (from node-exporter boot time).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 15,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(max by (nodename) (changes(node_boot_time_seconds{cluster=\"\"}[30d]) * on (instance) group_left (nodename) node_uname_info{cluster=\"\"})) or vector(0)",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 26,
+      "type": "row",
+      "title": "On-prem Kubernetes - what changed",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 27,
+      "type": "table",
+      "title": "Objects created and deleted (latest first)",
+      "description": "Kubernetes objects created or deleted on the on-prem cluster in the last 30 days. Deleted time = last time the object was seen (within 15 minutes). Who did it is not recorded on-prem yet - that needs API server audit logging.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 11
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "label_replace(max by (kind, namespace, name) (\nlabel_replace(label_replace(max by (namespace, deployment) (kube_deployment_created{cluster=\"\"}) > time() - 2592000, \"kind\", \"Deployment\", \"\", \"\"), \"name\", \"$1\", \"deployment\", \"(.*)\")\nor label_replace(label_replace(max by (namespace, statefulset) (kube_statefulset_created{cluster=\"\"}) > time() - 2592000, \"kind\", \"StatefulSet\", \"\", \"\"), \"name\", \"$1\", \"statefulset\", \"(.*)\")\nor label_replace(label_replace(max by (namespace, daemonset) (kube_daemonset_created{cluster=\"\"}) > time() - 2592000, \"kind\", \"DaemonSet\", \"\", \"\"), \"name\", \"$1\", \"daemonset\", \"(.*)\")\nor label_replace(label_replace(max by (namespace, cronjob) (kube_cronjob_created{cluster=\"\"}) > time() - 2592000, \"kind\", \"CronJob\", \"\", \"\"), \"name\", \"$1\", \"cronjob\", \"(.*)\")\nor label_replace(label_replace(max by (namespace, service) (kube_service_created{cluster=\"\"}) > time() - 2592000, \"kind\", \"Service\", \"\", \"\"), \"name\", \"$1\", \"service\", \"(.*)\")\nor label_replace(label_replace(max by (namespace, ingress) (kube_ingress_created{cluster=\"\"}) > time() - 2592000, \"kind\", \"Ingress\", \"\", \"\"), \"name\", \"$1\", \"ingress\", \"(.*)\")\nor label_replace(label_replace(max by (namespace, configmap) (kube_configmap_created{cluster=\"\",configmap!~\"kube-root-ca.crt|.*-leader.*\"}) > time() - 2592000, \"kind\", \"ConfigMap\", \"\", \"\"), \"name\", \"$1\", \"configmap\", \"(.*)\")\nor label_replace(label_replace(max by (namespace, secret) (kube_secret_created{cluster=\"\",secret!~\"sh\\\\.helm\\\\.release\\\\.v1\\\\..*|.*-token-.*\"}) > time() - 2592000, \"kind\", \"Secret\", \"\", \"\"), \"name\", \"$1\", \"secret\", \"(.*)\")\nor label_replace(label_replace(max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_created{cluster=\"\"}) > time() - 2592000, \"kind\", \"PersistentVolumeClaim\", \"\", \"\"), \"name\", \"$1\", \"persistentvolumeclaim\", \"(.*)\")\nor label_replace(label_replace(max by (namespace) (kube_namespace_created{cluster=\"\"}) > time() - 2592000, \"kind\", \"Namespace\", \"\", \"\"), \"name\", \"$1\", \"namespace\", \"(.*)\")\n) * 1000, \"action\", \"created\", \"\", \"\") or label_replace(max by (kind, namespace, name) (\nlabel_replace(label_replace((max by (namespace, deployment) (last_over_time(timestamp(kube_deployment_created{cluster=\"\"})[30d:15m])) unless on (namespace, deployment) max by (namespace, deployment) (kube_deployment_created{cluster=\"\"})), \"kind\", \"Deployment\", \"\", \"\"), \"name\", \"$1\", \"deployment\", \"(.*)\")\nor label_replace(label_replace((max by (namespace, statefulset) (last_over_time(timestamp(kube_statefulset_created{cluster=\"\"})[30d:15m])) unless on (namespace, statefulset) max by (namespace, statefulset) (kube_statefulset_created{cluster=\"\"})), \"kind\", \"StatefulSet\", \"\", \"\"), \"name\", \"$1\", \"statefulset\", \"(.*)\")\nor label_replace(label_replace((max by (namespace, daemonset) (last_over_time(timestamp(kube_daemonset_created{cluster=\"\"})[30d:15m])) unless on (namespace, daemonset) max by (namespace, daemonset) (kube_daemonset_created{cluster=\"\"})), \"kind\", \"DaemonSet\", \"\", \"\"), \"name\", \"$1\", \"daemonset\", \"(.*)\")\nor label_replace(label_replace((max by (namespace, cronjob) (last_over_time(timestamp(kube_cronjob_created{cluster=\"\"})[30d:15m])) unless on (namespace, cronjob) max by (namespace, cronjob) (kube_cronjob_created{cluster=\"\"})), \"kind\", \"CronJob\", \"\", \"\"), \"name\", \"$1\", \"cronjob\", \"(.*)\")\nor label_replace(label_replace((max by (namespace, service) (last_over_time(timestamp(kube_service_created{cluster=\"\"})[30d:15m])) unless on (namespace, service) max by (namespace, service) (kube_service_created{cluster=\"\"})), \"kind\", \"Service\", \"\", \"\"), \"name\", \"$1\", \"service\", \"(.*)\")\nor label_replace(label_replace((max by (namespace, ingress) (last_over_time(timestamp(kube_ingress_created{cluster=\"\"})[30d:15m])) unless on (namespace, ingress) max by (namespace, ingress) (kube_ingress_created{cluster=\"\"})), \"kind\", \"Ingress\", \"\", \"\"), \"name\", \"$1\", \"ingress\", \"(.*)\")\nor label_replace(label_replace((max by (namespace, configmap) (last_over_time(timestamp(kube_configmap_created{cluster=\"\",configmap!~\"kube-root-ca.crt|.*-leader.*\"})[30d:15m])) unless on (namespace, configmap) max by (namespace, configmap) (kube_configmap_created{cluster=\"\",configmap!~\"kube-root-ca.crt|.*-leader.*\"})), \"kind\", \"ConfigMap\", \"\", \"\"), \"name\", \"$1\", \"configmap\", \"(.*)\")\nor label_replace(label_replace((max by (namespace, secret) (last_over_time(timestamp(kube_secret_created{cluster=\"\",secret!~\"sh\\\\.helm\\\\.release\\\\.v1\\\\..*|.*-token-.*\"})[30d:15m])) unless on (namespace, secret) max by (namespace, secret) (kube_secret_created{cluster=\"\",secret!~\"sh\\\\.helm\\\\.release\\\\.v1\\\\..*|.*-token-.*\"})), \"kind\", \"Secret\", \"\", \"\"), \"name\", \"$1\", \"secret\", \"(.*)\")\nor label_replace(label_replace((max by (namespace, persistentvolumeclaim) (last_over_time(timestamp(kube_persistentvolumeclaim_created{cluster=\"\"})[30d:15m])) unless on (namespace, persistentvolumeclaim) max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_created{cluster=\"\"})), \"kind\", \"PersistentVolumeClaim\", \"\", \"\"), \"name\", \"$1\", \"persistentvolumeclaim\", \"(.*)\")\nor label_replace(label_replace((max by (namespace) (last_over_time(timestamp(kube_namespace_created{cluster=\"\"})[30d:15m])) unless on (namespace) max by (namespace) (kube_namespace_created{cluster=\"\"})), \"kind\", \"Namespace\", \"\", \"\"), \"name\", \"$1\", \"namespace\", \"(.*)\")\n) * 1000, \"action\", \"deleted\", \"\", \"\")",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value": "When",
+              "action": "Action",
+              "kind": "Kind",
+              "namespace": "Namespace",
+              "name": "Name"
+            },
+            "indexByName": {
+              "Value": 0,
+              "action": 1,
+              "kind": 2,
+              "namespace": 3,
+              "name": 4
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          },
+          "noValue": "No objects created or deleted in 30 days"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "When"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Action"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "deleted": {
+                        "color": "red",
+                        "index": 0
+                      },
+                      "created": {
+                        "color": "green",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": [
+          {
+            "displayName": "When",
+            "desc": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 28,
+      "type": "table",
+      "title": "Workloads changed",
+      "description": "Deployments, StatefulSets and DaemonSets whose spec changed in the last 30 days, with how many times and roughly when last (within 30 minutes). Includes releases, config edits, scaling and rollbacks.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (kind, namespace, name) (label_replace(label_replace(max by (namespace, deployment) (last_over_time(timestamp(changes(kube_deployment_metadata_generation{cluster=\"\"}[30m]) > 0)[30d:15m])) * 1000, \"kind\", \"Deployment\", \"\", \"\"), \"name\", \"$1\", \"deployment\", \"(.*)\")\nor label_replace(label_replace(max by (namespace, statefulset) (last_over_time(timestamp(changes(kube_statefulset_metadata_generation{cluster=\"\"}[30m]) > 0)[30d:15m])) * 1000, \"kind\", \"StatefulSet\", \"\", \"\"), \"name\", \"$1\", \"statefulset\", \"(.*)\")\nor label_replace(label_replace(max by (namespace, daemonset) (last_over_time(timestamp(changes(kube_daemonset_metadata_generation{cluster=\"\"}[30m]) > 0)[30d:15m])) * 1000, \"kind\", \"DaemonSet\", \"\", \"\"), \"name\", \"$1\", \"daemonset\", \"(.*)\"))",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (kind, namespace, name) (label_replace(label_replace(sum by (namespace, deployment) (changes(kube_deployment_metadata_generation{cluster=\"\"}[30d])) > 0, \"kind\", \"Deployment\", \"\", \"\"), \"name\", \"$1\", \"deployment\", \"(.*)\")\nor label_replace(label_replace(sum by (namespace, statefulset) (changes(kube_statefulset_metadata_generation{cluster=\"\"}[30d])) > 0, \"kind\", \"StatefulSet\", \"\", \"\"), \"name\", \"$1\", \"statefulset\", \"(.*)\")\nor label_replace(label_replace(sum by (namespace, daemonset) (changes(kube_daemonset_metadata_generation{cluster=\"\"}[30d])) > 0, \"kind\", \"DaemonSet\", \"\", \"\"), \"name\", \"$1\", \"daemonset\", \"(.*)\"))",
+          "refId": "B",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "Last change",
+              "kind": "Kind",
+              "namespace": "Namespace",
+              "name": "Name",
+              "Value #B": "Changes (30d)"
+            },
+            "indexByName": {
+              "Value #A": 0,
+              "kind": 1,
+              "namespace": 2,
+              "name": 3,
+              "Value #B": 4
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          },
+          "noValue": "No workload changes in 30 days"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last change"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": [
+          {
+            "displayName": "Last change",
+            "desc": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 29,
+      "type": "table",
+      "title": "Releases (new app versions)",
+      "description": "App versions rolled out on the on-prem cluster in the last 30 days (who released them: see the Release Tracker).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 31,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "label_replace(max by (namespace, replicaset) (kube_replicaset_created{cluster=\"\"} > time() - 2592000) * 1000, \"app\", \"$1\", \"replicaset\", \"(.*)-[a-z0-9]+$\")",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "replicaset": true
+            },
+            "renameByName": {
+              "Value": "Released",
+              "namespace": "Namespace",
+              "app": "App"
+            },
+            "indexByName": {
+              "Value": 0,
+              "namespace": 1,
+              "app": 2
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          },
+          "noValue": "No releases in 30 days"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Released"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "App"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Release history",
+                    "url": "/d/cabi-releases?var-env=${__data.fields[\"Namespace\"]}&${__url_time_range}",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": [
+          {
+            "displayName": "Released",
+            "desc": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 30,
+      "type": "table",
+      "title": "Node version changes",
+      "description": "Each version combination seen on nodes that changed in the last 30 days. The older row's 'Last seen' and the newer row's 'First seen' show when the upgrade happened (within an hour).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 41,
+        "w": 16,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (node, kubelet_version, kernel_version, os_image, container_runtime_version) (min_over_time(timestamp(kube_node_info{cluster=\"\"})[30d:1h])) * 1000 and on (node) (count by (node) (max by (node, kubelet_version, kernel_version, os_image, container_runtime_version) (last_over_time(kube_node_info{cluster=\"\"}[30d]))) > 1)",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (node, kubelet_version, kernel_version, os_image, container_runtime_version) (max_over_time(timestamp(kube_node_info{cluster=\"\"})[30d:1h])) * 1000 and on (node) (count by (node) (max by (node, kubelet_version, kernel_version, os_image, container_runtime_version) (last_over_time(kube_node_info{cluster=\"\"}[30d]))) > 1)",
+          "refId": "B",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "node": "Node",
+              "kubelet_version": "Kubernetes",
+              "kernel_version": "Kernel",
+              "os_image": "OS",
+              "container_runtime_version": "Runtime",
+              "Value #A": "First seen",
+              "Value #B": "Last seen"
+            },
+            "indexByName": {
+              "node": 0,
+              "kubelet_version": 1,
+              "kernel_version": 2,
+              "os_image": 3,
+              "container_runtime_version": 4,
+              "Value #A": 5,
+              "Value #B": 6
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          },
+          "noValue": "No node version changes in 30 days"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "First seen"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last seen"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": [
+          {
+            "displayName": "Node",
+            "desc": false
+          }
+        ]
+      }
+    },
+    {
+      "id": 31,
+      "type": "table",
+      "title": "Node reboots",
+      "description": "Every on-prem node with its last boot time and number of reboots in the last 30 days.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 41,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (nodename) (node_boot_time_seconds{cluster=\"\"} * on (instance) group_left (nodename) node_uname_info{cluster=\"\"}) * 1000",
+          "refId": "A",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (nodename) (changes(node_boot_time_seconds{cluster=\"\"}[30d]) * on (instance) group_left (nodename) node_uname_info{cluster=\"\"})",
+          "refId": "B",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "nodename": "Node",
+              "Value #A": "Last boot",
+              "Value #B": "Reboots (30d)"
+            },
+            "indexByName": {
+              "nodename": 0,
+              "Value #A": 1,
+              "Value #B": 2
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          },
+          "noValue": "No node-exporter data"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last boot"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reboots (30d)"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": [
+          {
+            "displayName": "Last boot",
+            "desc": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 11,
+      "type": "row",
+      "title": "AKS - Kubernetes changes (click to open)",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 50,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "id": 12,
+          "type": "table",
+          "title": "Kubernetes changes (latest first)",
+          "description": "Every Kubernetes object created, changed or deleted in the last 30 days, grouped by who/what/where with the latest time and how many times. Up to 500 most recent. Source: AKS audit log (AKSAuditAdmin).",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 51,
+            "w": 24,
+            "h": 12
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "aks_k8s_change{who_type=~\"$who_type\",namespace=~\"$namespace\"} * 1000",
+              "refId": "A",
+              "legendFormat": "",
+              "range": false,
+              "instant": true,
+              "format": "table"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "aks_k8s_change_count{who_type=~\"$who_type\",namespace=~\"$namespace\"}",
+              "refId": "B",
+              "legendFormat": "",
+              "range": false,
+              "instant": true,
+              "format": "table"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "merge",
+              "options": {}
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "job": true,
+                  "instance": true,
+                  "__name__": true,
+                  "container": true,
+                  "endpoint": true,
+                  "pod": true,
+                  "service": true,
+                  "exported_job": true,
+                  "exported_instance": true,
+                  "cluster": true
+                },
+                "renameByName": {
+                  "Value #A": "Last change",
+                  "who": "Who",
+                  "who_type": "Type",
+                  "action": "Action",
+                  "kind": "Kind",
+                  "namespace": "Namespace",
+                  "name": "Name",
+                  "Value #B": "Times"
+                },
+                "indexByName": {
+                  "Value #A": 0,
+                  "who": 1,
+                  "who_type": 2,
+                  "action": 3,
+                  "kind": 4,
+                  "namespace": 5,
+                  "name": 6,
+                  "Value #B": 7
+                }
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "filterable": true
+              },
+              "noValue": "No changes - or the collector has not run yet"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Last change"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text",
+                      "mode": "basic"
+                    }
+                  },
+                  {
+                    "id": "unit",
+                    "value": "dateTimeAsIso"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Action"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text",
+                      "mode": "basic"
+                    }
+                  },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "regex",
+                        "options": {
+                          "pattern": "delete.*",
+                          "result": {
+                            "color": "red",
+                            "index": 0
+                          }
+                        }
+                      },
+                      {
+                        "type": "value",
+                        "options": {
+                          "create": {
+                            "color": "green",
+                            "index": 1
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Type"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text",
+                      "mode": "basic"
+                    }
+                  },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "Shared admin login": {
+                            "color": "orange",
+                            "index": 0
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "footer": {
+              "show": false,
+              "reducer": [
+                "sum"
+              ],
+              "fields": ""
+            },
+            "sortBy": [
+              {
+                "displayName": "Last change",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": 13,
+          "type": "table",
+          "title": "Who made the most changes",
+          "description": "People and service accounts by number of changes.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 63,
+            "w": 10,
+            "h": 9
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "topk(15, sum by (who, who_type) (aks_k8s_change_count{who_type=~\"$who_type\",namespace=~\"$namespace\"}))",
+              "refId": "A",
+              "legendFormat": "",
+              "range": false,
+              "instant": true,
+              "format": "table"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "container": true,
+                  "endpoint": true,
+                  "pod": true,
+                  "service": true,
+                  "exported_job": true,
+                  "exported_instance": true,
+                  "cluster": true
+                },
+                "renameByName": {
+                  "who": "Who",
+                  "who_type": "Type",
+                  "Value": "Changes"
+                },
+                "indexByName": {
+                  "who": 0,
+                  "who_type": 1,
+                  "Value": 2
+                }
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "filterable": true
+              },
+              "noValue": "None"
+            },
+            "overrides": []
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "footer": {
+              "show": false,
+              "reducer": [
+                "sum"
+              ],
+              "fields": ""
+            },
+            "sortBy": [
+              {
+                "displayName": "Changes",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": 14,
+          "type": "table",
+          "title": "Releases (new app versions)",
+          "description": "App versions rolled out on AKS in the last 30 days (who released them: see the Release Tracker).",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 10,
+            "y": 63,
+            "w": 14,
+            "h": 9
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "label_replace(max by (namespace, replicaset) (aks_kube_replicaset_created{namespace=~\"$namespace\"} > time() - 30 * 86400) * 1000, \"app\", \"$1\", \"replicaset\", \"(.*)-[a-z0-9]+$\")",
+              "refId": "A",
+              "legendFormat": "",
+              "range": false,
+              "instant": true,
+              "format": "table"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "replicaset": true,
+                  "container": true,
+                  "endpoint": true,
+                  "pod": true,
+                  "service": true,
+                  "exported_job": true,
+                  "exported_instance": true,
+                  "cluster": true
+                },
+                "renameByName": {
+                  "Value": "Released",
+                  "namespace": "Namespace",
+                  "app": "App"
+                },
+                "indexByName": {
+                  "Value": 0,
+                  "namespace": 1,
+                  "app": 2
+                }
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "filterable": true
+              },
+              "noValue": "No releases in 30 days"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Released"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text",
+                      "mode": "basic"
+                    }
+                  },
+                  {
+                    "id": "unit",
+                    "value": "dateTimeAsIso"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "App"
+                },
+                "properties": [
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "Release history",
+                        "url": "/d/cabi-releases?var-env=${__data.fields[\"Namespace\"]}&${__url_time_range}",
+                        "targetBlank": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "footer": {
+              "show": false,
+              "reducer": [
+                "sum"
+              ],
+              "fields": ""
+            },
+            "sortBy": [
+              {
+                "displayName": "Released",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "row",
+      "title": "AKS - Azure and node changes (click to open)",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 51,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "id": 16,
+          "type": "table",
+          "title": "Azure resource changes",
+          "description": "Changes to the AKS cluster and the Azure resources behind it (node pools, disks, load balancer, network), from the Azure activity log. 'Azure / service principal' = done automatically by Azure or a pipeline.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 52,
+            "w": 24,
+            "h": 10
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "aks_azure_change * 1000",
+              "refId": "A",
+              "legendFormat": "",
+              "range": false,
+              "instant": true,
+              "format": "table"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "aks_azure_change_count",
+              "refId": "B",
+              "legendFormat": "",
+              "range": false,
+              "instant": true,
+              "format": "table"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "merge",
+              "options": {}
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "job": true,
+                  "instance": true,
+                  "__name__": true,
+                  "container": true,
+                  "endpoint": true,
+                  "pod": true,
+                  "service": true,
+                  "exported_job": true,
+                  "exported_instance": true,
+                  "cluster": true
+                },
+                "renameByName": {
+                  "Value #A": "Last time",
+                  "rg": "Resource group",
+                  "resource": "Resource",
+                  "operation": "Operation",
+                  "status": "Result",
+                  "who": "Who",
+                  "Value #B": "Times"
+                },
+                "indexByName": {
+                  "Value #A": 0,
+                  "operation": 1,
+                  "resource": 2,
+                  "rg": 3,
+                  "who": 4,
+                  "status": 5,
+                  "Value #B": 6
+                }
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "filterable": true
+              },
+              "noValue": "No Azure changes in 30 days"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Last time"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text",
+                      "mode": "basic"
+                    }
+                  },
+                  {
+                    "id": "unit",
+                    "value": "dateTimeAsIso"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Result"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text",
+                      "mode": "basic"
+                    }
+                  },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "Succeeded": {
+                            "color": "green",
+                            "index": 0
+                          },
+                          "Failed": {
+                            "color": "red",
+                            "index": 1
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Operation"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text",
+                      "mode": "basic"
+                    }
+                  },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "regex",
+                        "options": {
+                          "pattern": "(?i).*(delete|admin credential).*",
+                          "result": {
+                            "color": "orange",
+                            "index": 0
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "footer": {
+              "show": false,
+              "reducer": [
+                "sum"
+              ],
+              "fields": ""
+            },
+            "sortBy": [
+              {
+                "displayName": "Last time",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": 17,
+          "type": "table",
+          "title": "Node and version changes",
+          "description": "Node image, kernel, container runtime, Kubernetes version and node replacements (hourly snapshots by aks-upgrade-metrics.sh).",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 62,
+            "w": 24,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "cabi_aks_change * 1000 and cabi_aks_change > time() - 30 * 86400",
+              "refId": "A",
+              "legendFormat": "",
+              "range": false,
+              "instant": true,
+              "format": "table"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "job": true,
+                  "instance": true,
+                  "__name__": true,
+                  "container": true,
+                  "endpoint": true,
+                  "pod": true,
+                  "service": true,
+                  "exported_job": true,
+                  "exported_instance": true,
+                  "cluster": true
+                },
+                "renameByName": {
+                  "Value": "When",
+                  "pool": "Pool",
+                  "what": "What",
+                  "before": "Before",
+                  "after": "After"
+                },
+                "indexByName": {
+                  "Value": 0,
+                  "pool": 1,
+                  "what": 2,
+                  "before": 3,
+                  "after": 4
+                }
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "filterable": true
+              },
+              "noValue": "No node or version changes in 30 days"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "When"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text",
+                      "mode": "basic"
+                    }
+                  },
+                  {
+                    "id": "unit",
+                    "value": "dateTimeAsIso"
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "footer": {
+              "show": false,
+              "reducer": [
+                "sum"
+              ],
+              "fields": ""
+            },
+            "sortBy": [
+              {
+                "displayName": "When",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "type": "text",
+      "title": "About this dashboard",
+      "gridPos": {
+        "x": 0,
+        "y": 52,
+        "w": 24,
+        "h": 6
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Everything is fixed to the **last 30 days** (the time picker does not change it).\n\n**AKS** - from **aks-changes-metrics.sh** on kubernetes-master-01 every 3 hours: AKS audit log (*AKSAuditAdmin* - keep this table, it is what shows *who*), Azure activity log, the upgrade collector and release data. **Shared admin login** = changes made with the shared cluster-admin credentials, which cannot be traced to a person.\n\n**On-prem** - live from Prometheus (kube-state-metrics + node-exporter, 30-day retention), no extra collector. It shows *what* changed and *when*, but not *who*: that needs API server audit logging on the on-prem cluster.\n\nSee also: [AKS Health](/d/cabi-aks-health), [Kubernetes Health](/d/cabi-k8s-health), [Release Tracker](/d/cabi-releases)"
+      }
+    }
+  ]
+}

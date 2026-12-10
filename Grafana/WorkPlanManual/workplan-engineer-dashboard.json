@@ -1,0 +1,1962 @@
+{
+  "title": "Work plan - by engineer",
+  "uid": "cabi-workplan-engineer",
+  "tags": [
+    "workplan",
+    "it-operations",
+    "cabi"
+  ],
+  "description": "IT Operations work plan, one section per engineer, for the projects update meeting.",
+  "timezone": "browser",
+  "editable": true,
+  "graphTooltip": 0,
+  "refresh": "",
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "schemaVersion": 39,
+  "version": 1,
+  "templating": {
+    "list": [
+      {
+        "name": "engineer",
+        "label": "Engineer",
+        "type": "custom",
+        "multi": true,
+        "includeAll": true,
+        "query": "Steve Evans,Jamie Brown,Shawn Steele,Kieran Duffy,Manu Sharma,Ed Robinson,AppDS (consultancy partner)",
+        "options": [
+          {
+            "text": "All",
+            "value": "$__all",
+            "selected": true
+          },
+          {
+            "text": "Steve Evans",
+            "value": "Steve Evans",
+            "selected": false
+          },
+          {
+            "text": "Jamie Brown",
+            "value": "Jamie Brown",
+            "selected": false
+          },
+          {
+            "text": "Shawn Steele",
+            "value": "Shawn Steele",
+            "selected": false
+          },
+          {
+            "text": "Kieran Duffy",
+            "value": "Kieran Duffy",
+            "selected": false
+          },
+          {
+            "text": "Manu Sharma",
+            "value": "Manu Sharma",
+            "selected": false
+          },
+          {
+            "text": "Ed Robinson",
+            "value": "Ed Robinson",
+            "selected": false
+          },
+          {
+            "text": "AppDS (consultancy partner)",
+            "value": "AppDS (consultancy partner)",
+            "selected": false
+          }
+        ],
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "hide": 0
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "IT Operations work plan",
+      "type": "link",
+      "url": "/d/cabi-workplan",
+      "icon": "dashboard",
+      "tags": [],
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false,
+      "tooltip": ""
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Work plan by engineer** - for the projects update meeting. Pick one or more people in **Engineer** at the top (All = everyone, one section each). Click a task **ID or name** to open it in Planner and change its dates, owner or status there. Changes appear here after the next Planner sync and `Publish-WorkPlan.ps1`. Same data as the [IT Operations work plan](/d/cabi-workplan) - see its *Data as of* tile."
+      }
+    },
+    {
+      "id": 2,
+      "type": "row",
+      "title": "$engineer",
+      "collapsed": false,
+      "repeat": "engineer",
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Active tasks",
+      "description": "Tasks owned, not started, in progress or blocked.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "cabi-workplan-csv"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "cabi-workplan-csv"
+          },
+          "type": "csv",
+          "source": "url",
+          "format": "table",
+          "url": "http://workplan-files.monitoring.svc:8080/tasks.csv",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "parser": "backend",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "id",
+              "text": "ID",
+              "type": "string"
+            },
+            {
+              "selector": "owner",
+              "text": "owner",
+              "type": "string"
+            },
+            {
+              "selector": "status",
+              "text": "status",
+              "type": "string"
+            }
+          ],
+          "filters": [],
+          "filterExpression": "owner == '${engineer}' && (status == 'Not started' || status == 'In progress' || status == 'Blocked')"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "count"
+          ],
+          "fields": "/^ID$/",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "owner": true,
+              "status": true
+            },
+            "indexByName": {},
+            "renameByName": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "In progress",
+      "description": "",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "cabi-workplan-csv"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "cabi-workplan-csv"
+          },
+          "type": "csv",
+          "source": "url",
+          "format": "table",
+          "url": "http://workplan-files.monitoring.svc:8080/tasks.csv",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "parser": "backend",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "id",
+              "text": "ID",
+              "type": "string"
+            },
+            {
+              "selector": "owner",
+              "text": "owner",
+              "type": "string"
+            },
+            {
+              "selector": "status",
+              "text": "status",
+              "type": "string"
+            }
+          ],
+          "filters": [],
+          "filterExpression": "owner == '${engineer}' && status == 'In progress'"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "count"
+          ],
+          "fields": "/^ID$/",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "owner": true,
+              "status": true
+            },
+            "indexByName": {},
+            "renameByName": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Needs attention",
+      "description": "Overdue, blocked, late start or Planner date missed. Green 0, amber 1-2, red 3+.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "cabi-workplan-csv"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "cabi-workplan-csv"
+          },
+          "type": "csv",
+          "source": "url",
+          "format": "table",
+          "url": "http://workplan-files.monitoring.svc:8080/tasks.csv",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "parser": "backend",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "id",
+              "text": "ID",
+              "type": "string"
+            },
+            {
+              "selector": "owner",
+              "text": "owner",
+              "type": "string"
+            },
+            {
+              "selector": "health",
+              "text": "health",
+              "type": "string"
+            }
+          ],
+          "filters": [],
+          "filterExpression": "owner == '${engineer}' && (health == 'Overdue' || health == 'Blocked' || health == 'Late start' || health == 'Planner date missed')"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 3
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "count"
+          ],
+          "fields": "/^ID$/",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "owner": true,
+              "health": true
+            },
+            "indexByName": {},
+            "renameByName": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Due in next 3 weeks",
+      "description": "Tasks with health Due soon.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "cabi-workplan-csv"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "cabi-workplan-csv"
+          },
+          "type": "csv",
+          "source": "url",
+          "format": "table",
+          "url": "http://workplan-files.monitoring.svc:8080/tasks.csv",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "parser": "backend",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "id",
+              "text": "ID",
+              "type": "string"
+            },
+            {
+              "selector": "owner",
+              "text": "owner",
+              "type": "string"
+            },
+            {
+              "selector": "health",
+              "text": "health",
+              "type": "string"
+            }
+          ],
+          "filters": [],
+          "filterExpression": "owner == '${engineer}' && health == 'Due soon'"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "count"
+          ],
+          "fields": "/^ID$/",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "owner": true,
+              "health": true
+            },
+            "indexByName": {},
+            "renameByName": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Effort still to do",
+      "description": "Sum of effort (days) on active tasks owned.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "cabi-workplan-csv"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "cabi-workplan-csv"
+          },
+          "type": "csv",
+          "source": "url",
+          "format": "table",
+          "url": "http://workplan-files.monitoring.svc:8080/tasks.csv",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "parser": "backend",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "effort_days",
+              "text": "Effort",
+              "type": "number"
+            },
+            {
+              "selector": "owner",
+              "text": "owner",
+              "type": "string"
+            },
+            {
+              "selector": "status",
+              "text": "status",
+              "type": "string"
+            }
+          ],
+          "filters": [],
+          "filterExpression": "owner == '${engineer}' && (status == 'Not started' || status == 'In progress' || status == 'Blocked')"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "d",
+          "decimals": 1,
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "/^Effort$/",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "owner": true,
+              "status": true
+            },
+            "indexByName": {},
+            "renameByName": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Workload this quarter",
+      "description": "Planned project days (owned + supporting) against available days this quarter. Green under 90%, amber 90-110%, red over 110%.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "cabi-workplan-csv"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "cabi-workplan-csv"
+          },
+          "type": "csv",
+          "source": "url",
+          "format": "table",
+          "url": "http://workplan-files.monitoring.svc:8080/capacity_current.csv",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "parser": "backend",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "person",
+              "text": "person",
+              "type": "string"
+            },
+            {
+              "selector": "utilisation_pct",
+              "text": "Utilisation",
+              "type": "number"
+            }
+          ],
+          "filters": [],
+          "filterExpression": "person == '${engineer}'"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 90
+              },
+              {
+                "color": "red",
+                "value": 110
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^Utilisation$/",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "indexByName": {},
+            "renameByName": {
+              "person": "Person"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Active tasks (earliest due first)",
+      "description": "Tasks owned that are not started, in progress or blocked. Use the funnel on a column to filter; footer = total effort.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "cabi-workplan-csv"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 17,
+        "h": 13
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "cabi-workplan-csv"
+          },
+          "type": "csv",
+          "source": "url",
+          "format": "table",
+          "url": "http://workplan-files.monitoring.svc:8080/tasks.csv",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "parser": "backend",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "id",
+              "text": "ID",
+              "type": "string"
+            },
+            {
+              "selector": "task",
+              "text": "Task",
+              "type": "string"
+            },
+            {
+              "selector": "health",
+              "text": "Health",
+              "type": "string"
+            },
+            {
+              "selector": "status",
+              "text": "status",
+              "type": "string"
+            },
+            {
+              "selector": "due",
+              "text": "Due",
+              "type": "string"
+            },
+            {
+              "selector": "due_quarter",
+              "text": "Quarter",
+              "type": "string"
+            },
+            {
+              "selector": "priority",
+              "text": "Priority",
+              "type": "string"
+            },
+            {
+              "selector": "effort_days",
+              "text": "Effort (days)",
+              "type": "number"
+            },
+            {
+              "selector": "support",
+              "text": "Support",
+              "type": "string"
+            },
+            {
+              "selector": "workstream",
+              "text": "Workstream",
+              "type": "string"
+            },
+            {
+              "selector": "goal",
+              "text": "Goal",
+              "type": "string"
+            },
+            {
+              "selector": "planner_url",
+              "text": "planner_url",
+              "type": "string"
+            },
+            {
+              "selector": "owner",
+              "text": "owner",
+              "type": "string"
+            }
+          ],
+          "filters": [],
+          "filterExpression": "owner == '${engineer}' && (status == 'Not started' || status == 'In progress' || status == 'Blocked')"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          },
+          "noValue": "None"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Health"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Overdue": {
+                        "color": "red",
+                        "index": 0
+                      },
+                      "Blocked": {
+                        "color": "red",
+                        "index": 1
+                      },
+                      "Late start": {
+                        "color": "orange",
+                        "index": 2
+                      },
+                      "Planner date missed": {
+                        "color": "orange",
+                        "index": 3
+                      },
+                      "Later than Planner": {
+                        "color": "yellow",
+                        "index": 4
+                      },
+                      "Due soon": {
+                        "color": "yellow",
+                        "index": 5
+                      },
+                      "On track": {
+                        "color": "green",
+                        "index": 6
+                      },
+                      "Done": {
+                        "color": "green",
+                        "index": 7
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Priority"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Urgent": {
+                        "color": "red",
+                        "index": 0
+                      },
+                      "High": {
+                        "color": "orange",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "planner_url"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ID"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open in Planner",
+                    "targetBlank": true,
+                    "url": "${__data.fields[\"planner_url\"]}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Task"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open in Planner",
+                    "targetBlank": true,
+                    "url": "${__data.fields[\"planner_url\"]}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 260
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Due"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Quarter"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Effort (days)"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Due",
+            "desc": false
+          }
+        ],
+        "footer": {
+          "show": true,
+          "reducer": [
+            "sum"
+          ],
+          "fields": [
+            "Effort (days)"
+          ],
+          "countRows": false
+        }
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "owner": true
+            },
+            "indexByName": {},
+            "renameByName": {
+              "status": "Status"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "bargauge",
+      "title": "Workload by quarter",
+      "description": "Planned project days as a share of available days, per quarter. Over 110% = move or re-date something.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "cabi-workplan-csv"
+      },
+      "gridPos": {
+        "x": 17,
+        "y": 8,
+        "w": 7,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "cabi-workplan-csv"
+          },
+          "type": "csv",
+          "source": "url",
+          "format": "table",
+          "url": "http://workplan-files.monitoring.svc:8080/capacity.csv",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "parser": "backend",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "quarter",
+              "text": "Quarter",
+              "type": "string"
+            },
+            {
+              "selector": "person",
+              "text": "person",
+              "type": "string"
+            },
+            {
+              "selector": "utilisation_pct",
+              "text": "Utilisation",
+              "type": "number"
+            }
+          ],
+          "filters": [],
+          "filterExpression": "person == '${engineer}'"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 0,
+          "min": 0,
+          "displayName": "${__data.fields.Quarter}",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 90
+              },
+              {
+                "color": "red",
+                "value": 110
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^Utilisation$/",
+          "values": true
+        }
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "indexByName": {},
+            "renameByName": {
+              "person": "Person"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "table",
+      "title": "Supporting on",
+      "description": "Active tasks where this person is named in Support.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "cabi-workplan-csv"
+      },
+      "gridPos": {
+        "x": 17,
+        "y": 15,
+        "w": 7,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "cabi-workplan-csv"
+          },
+          "type": "csv",
+          "source": "url",
+          "format": "table",
+          "url": "http://workplan-files.monitoring.svc:8080/tasks.csv",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "parser": "backend",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "id",
+              "text": "ID",
+              "type": "string"
+            },
+            {
+              "selector": "task",
+              "text": "Task",
+              "type": "string"
+            },
+            {
+              "selector": "owner",
+              "text": "Owner",
+              "type": "string"
+            },
+            {
+              "selector": "due",
+              "text": "Due",
+              "type": "string"
+            },
+            {
+              "selector": "status",
+              "text": "status",
+              "type": "string"
+            },
+            {
+              "selector": "support",
+              "text": "Support",
+              "type": "string"
+            },
+            {
+              "selector": "planner_url",
+              "text": "planner_url",
+              "type": "string"
+            }
+          ],
+          "filters": [],
+          "filterExpression": "(status == 'Not started' || status == 'In progress' || status == 'Blocked')"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          },
+          "noValue": "None"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Health"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Overdue": {
+                        "color": "red",
+                        "index": 0
+                      },
+                      "Blocked": {
+                        "color": "red",
+                        "index": 1
+                      },
+                      "Late start": {
+                        "color": "orange",
+                        "index": 2
+                      },
+                      "Planner date missed": {
+                        "color": "orange",
+                        "index": 3
+                      },
+                      "Later than Planner": {
+                        "color": "yellow",
+                        "index": 4
+                      },
+                      "Due soon": {
+                        "color": "yellow",
+                        "index": 5
+                      },
+                      "On track": {
+                        "color": "green",
+                        "index": 6
+                      },
+                      "Done": {
+                        "color": "green",
+                        "index": 7
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Priority"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Urgent": {
+                        "color": "red",
+                        "index": 0
+                      },
+                      "High": {
+                        "color": "orange",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "planner_url"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ID"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open in Planner",
+                    "targetBlank": true,
+                    "url": "${__data.fields[\"planner_url\"]}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Task"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open in Planner",
+                    "targetBlank": true,
+                    "url": "${__data.fields[\"planner_url\"]}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 260
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Due"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Quarter"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Effort (days)"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Support"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Due",
+            "desc": false
+          }
+        ],
+        "footer": {
+          "show": true,
+          "reducer": [
+            "sum"
+          ],
+          "fields": [
+            "Effort (days)"
+          ],
+          "countRows": false
+        }
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "indexByName": {},
+            "renameByName": {
+              "status": "Status"
+            }
+          }
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "any",
+            "filters": [
+              {
+                "fieldName": "Support",
+                "config": {
+                  "id": "regex",
+                  "options": {
+                    "value": ".*${engineer}.*"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "table",
+      "title": "Done",
+      "description": "Tasks owned and marked Done.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "cabi-workplan-csv"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "cabi-workplan-csv"
+          },
+          "type": "csv",
+          "source": "url",
+          "format": "table",
+          "url": "http://workplan-files.monitoring.svc:8080/tasks.csv",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "parser": "backend",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "id",
+              "text": "ID",
+              "type": "string"
+            },
+            {
+              "selector": "task",
+              "text": "Task",
+              "type": "string"
+            },
+            {
+              "selector": "health",
+              "text": "Health",
+              "type": "string"
+            },
+            {
+              "selector": "status",
+              "text": "status",
+              "type": "string"
+            },
+            {
+              "selector": "due",
+              "text": "Due",
+              "type": "string"
+            },
+            {
+              "selector": "due_quarter",
+              "text": "Quarter",
+              "type": "string"
+            },
+            {
+              "selector": "priority",
+              "text": "Priority",
+              "type": "string"
+            },
+            {
+              "selector": "effort_days",
+              "text": "Effort (days)",
+              "type": "number"
+            },
+            {
+              "selector": "support",
+              "text": "Support",
+              "type": "string"
+            },
+            {
+              "selector": "workstream",
+              "text": "Workstream",
+              "type": "string"
+            },
+            {
+              "selector": "goal",
+              "text": "Goal",
+              "type": "string"
+            },
+            {
+              "selector": "planner_url",
+              "text": "planner_url",
+              "type": "string"
+            },
+            {
+              "selector": "owner",
+              "text": "owner",
+              "type": "string"
+            }
+          ],
+          "filters": [],
+          "filterExpression": "owner == '${engineer}' && status == 'Done'"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          },
+          "noValue": "None"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Health"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Overdue": {
+                        "color": "red",
+                        "index": 0
+                      },
+                      "Blocked": {
+                        "color": "red",
+                        "index": 1
+                      },
+                      "Late start": {
+                        "color": "orange",
+                        "index": 2
+                      },
+                      "Planner date missed": {
+                        "color": "orange",
+                        "index": 3
+                      },
+                      "Later than Planner": {
+                        "color": "yellow",
+                        "index": 4
+                      },
+                      "Due soon": {
+                        "color": "yellow",
+                        "index": 5
+                      },
+                      "On track": {
+                        "color": "green",
+                        "index": 6
+                      },
+                      "Done": {
+                        "color": "green",
+                        "index": 7
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Priority"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Urgent": {
+                        "color": "red",
+                        "index": 0
+                      },
+                      "High": {
+                        "color": "orange",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "planner_url"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ID"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open in Planner",
+                    "targetBlank": true,
+                    "url": "${__data.fields[\"planner_url\"]}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Task"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open in Planner",
+                    "targetBlank": true,
+                    "url": "${__data.fields[\"planner_url\"]}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 260
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Due"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Quarter"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Effort (days)"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Health"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Quarter"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Support"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Due",
+            "desc": false
+          }
+        ],
+        "footer": {
+          "show": true,
+          "reducer": [
+            "sum"
+          ],
+          "fields": [
+            "Effort (days)"
+          ],
+          "countRows": false
+        }
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "owner": true
+            },
+            "indexByName": {},
+            "renameByName": {
+              "status": "Status"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

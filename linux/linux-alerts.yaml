@@ -1,0 +1,143 @@
+# Alerts for Linux servers scraped by Prometheus with node_exporter (job="linux"; labels env, app, ml_cluster).
+# Alert names start with "Linux" so they are routed to the infrastructure list (see patch-email-linux.py).
+# kubectl apply -f linux-alerts.yaml
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-linux-alerts
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+    - name: cabi-linux
+      rules:
+        # ---------- recording rules (used by the Linux Servers dashboard too)
+        - record: cabi:linux_cpu_used:percent
+          expr: 100 - 100 * avg by (instance, env, app, ml_cluster) (rate(node_cpu_seconds_total{job="linux",mode="idle"}[5m]))
+        - record: cabi:linux_memory_used:percent
+          expr: 100 * (1 - max by (instance, env, app, ml_cluster) (node_memory_MemAvailable_bytes{job="linux"}) / max by (instance, env, app, ml_cluster) (node_memory_MemTotal_bytes{job="linux"}))
+        - record: cabi:linux_swap_used:percent
+          expr: 100 * (1 - max by (instance, env, app, ml_cluster) (node_memory_SwapFree_bytes{job="linux"}) / max by (instance, env, app, ml_cluster) (node_memory_SwapTotal_bytes{job="linux"} > 0))
+        - record: cabi:linux_disk_free:percent
+          # real filesystems over 1 GB; mountpoint is copied into "volume" so emails show it and critical hides warning
+          expr: |
+            label_replace(
+              100 * max by (instance, env, app, ml_cluster, mountpoint) (node_filesystem_avail_bytes{job="linux",fstype!~"tmpfs|devtmpfs|overlay|squashfs|iso9660|nfs.*|cifs|fuse.*|autofs|ramfs"})
+                  / max by (instance, env, app, ml_cluster, mountpoint) (node_filesystem_size_bytes{job="linux",fstype!~"tmpfs|devtmpfs|overlay|squashfs|iso9660|nfs.*|cifs|fuse.*|autofs|ramfs"} > 1e9),
+              "volume", "$1", "mountpoint", "(.*)")
+
+        # ---------- server not reporting
+        - alert: LinuxExporterDown
+          expr: up{job="linux"} == 0
+          for: 10m
+          labels: {severity: warning}
+          annotations:
+            summary: "{{ $labels.instance }} is not reporting to Prometheus (node_exporter, TCP 9100)"
+            description: "Server down, node_exporter stopped (systemctl status node_exporter) or firewall blocking 10.10.4.0/24. Dashboard: /d/cabi-linux"
+
+        # ---------- disks
+        - alert: LinuxDiskFreeLow
+          expr: cabi:linux_disk_free:percent < 15
+          for: 2h
+          keep_firing_for: 6h
+          labels: {severity: warning}
+          annotations:
+            summary: "{{ $labels.instance }} {{ $labels.mountpoint }} has only {{ $value | printf \"%.1f\" }}% free"
+            description: "Free up space or extend the filesystem. On MarkLogic servers forests live under /var/opt/MarkLogic and need free space for merges (MarkLogic suggests room for merges - large forests can briefly need much more)."
+        - alert: LinuxDiskFreeCritical
+          expr: cabi:linux_disk_free:percent < 5
+          for: 10m
+          labels: {severity: critical}
+          annotations:
+            summary: "{{ $labels.instance }} {{ $labels.mountpoint }} is nearly full ({{ $value | printf \"%.1f\" }}% free)"
+            description: "Services on this server may fail soon. Dashboard: /d/cabi-linux"
+        - alert: LinuxDiskFillingFast
+          # at the rate of the last 6 hours the filesystem is full within 24 hours
+          expr: |
+            cabi:linux_disk_free:percent < 25
+            and on (instance, mountpoint)
+            predict_linear(node_filesystem_avail_bytes{job="linux",fstype!~"tmpfs|devtmpfs|overlay|squashfs|iso9660|nfs.*|cifs|fuse.*|autofs|ramfs"}[6h], 86400) < 0
+          for: 1h
+          labels: {severity: warning}
+          annotations:
+            summary: "{{ $labels.instance }} {{ $labels.mountpoint }} will be full within a day at the current rate ({{ $value | printf \"%.1f\" }}% free now)"
+            description: "Something is writing a lot (logs, a MarkLogic load or merge, backups to local disk). Dashboard: /d/cabi-linux"
+        - alert: LinuxFilesystemReadOnly
+          expr: max by (instance, mountpoint) (node_filesystem_readonly{job="linux",fstype=~"xfs|ext4|ext3|btrfs"}) == 1
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: "{{ $labels.instance }} {{ $labels.mountpoint }} has gone read-only"
+            description: "Usually a disk / storage error - check dmesg and the hypervisor/SAN. Applications writing there will fail."
+
+        # ---------- CPU, memory, swap
+        - alert: LinuxCpuHigh
+          expr: cabi:linux_cpu_used:percent > 90
+          for: 30m
+          keep_firing_for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: "{{ $labels.instance }} CPU has been over 90% for 30 minutes ({{ $value | printf \"%.0f\" }}%)"
+            description: "Check top / the busiest processes. Dashboard: /d/cabi-linux"
+        - alert: LinuxMemoryHigh
+          expr: cabi:linux_memory_used:percent > 95
+          for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: "{{ $labels.instance }} memory {{ $value | printf \"%.0f\" }}% used for 30 minutes"
+            description: "Less than 5% available (page cache excluded). MarkLogic sizes its caches at start-up - if this is new, check what else grew."
+        - alert: LinuxSwapHeavy
+          expr: cabi:linux_swap_used:percent > 50
+          for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: "{{ $labels.instance }} is using {{ $value | printf \"%.0f\" }}% of its swap"
+            description: "Heavy swapping makes databases very slow (MarkLogic in particular). Check memory use and cache sizes."
+
+        # ---------- services
+        - alert: LinuxMarkLogicServiceDown
+          expr: max by (instance, env, ml_cluster) (node_systemd_unit_state{job="linux",name="MarkLogic.service",state="active"}) == 0
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: "MarkLogic is not running on {{ $labels.instance }} ({{ $labels.env }})"
+            description: "systemctl status MarkLogic; logs in /var/opt/MarkLogic/Logs/ErrorLog.txt. Other hosts in the cluster may lose forests that were on this host."
+        - alert: LinuxServiceDown
+          expr: max by (instance, name) (node_systemd_unit_state{job="linux",name=~"sshd.service|crond.service|chronyd.service|ntpd.service",state="active"}) == 0
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: "{{ $labels.name }} is not running on {{ $labels.instance }}"
+            description: "systemctl status {{ $labels.name }}"
+        - alert: LinuxClockOutOfSync
+          expr: abs(node_timex_offset_seconds{job="linux"}) > 0.5 or node_timex_sync_status{job="linux"} == 0
+          for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: "{{ $labels.instance }} clock is not in sync"
+            description: "chronyc tracking. Clusters (MarkLogic) and Kerberos/AD logins need correct time."
+
+        # ---------- patching (cabi-linux-updates.sh on each server, every 6 hours)
+        - alert: LinuxSecurityUpdatesOverdue
+          # Cyber Essentials: Critical/Important security updates installed within 14 days of release
+          expr: (time() - max by (instance, env, ml_cluster) (cabi_linux_security_update_oldest_issued_timestamp{job="linux"})) / 86400 > 14
+          for: 6h
+          labels: {severity: warning}
+          annotations:
+            summary: "{{ $labels.instance }} has a Critical/Important security update released {{ $value | printf \"%.0f\" }} days ago and not installed"
+            description: "Over the 14-day Cyber Essentials limit. Check with: dnf updateinfo list --security (yum on RHEL 7). Dashboard: /d/cabi-linux"
+        - alert: LinuxRebootRequired
+          expr: max by (instance, env, ml_cluster) (cabi_linux_reboot_required{job="linux"}) == 1
+          for: 7d
+          labels: {severity: warning}
+          annotations:
+            summary: "{{ $labels.instance }} has needed a reboot for over 7 days (updates installed but not active)"
+            description: "Usually a new kernel or glibc. Until it reboots the server still runs the old, unpatched version. Plan a reboot (MarkLogic: one host at a time)."
+        - alert: LinuxUpdateCheckFailing
+          expr: max by (instance) (cabi_linux_updates_check_ok{job="linux"}) == 0 or (time() - max by (instance) (cabi_linux_updates_check_timestamp{job="linux"})) > 86400
+          for: 12h
+          labels: {severity: warning}
+          annotations:
+            summary: "{{ $labels.instance }} cannot check for updates"
+            description: "dnf/yum could not reach its repositories - usually the server is not registered (subscription-manager status) or has no route to Red Hat CDN / Satellite. Patch status for this server is unknown. journalctl -u cabi-linux-updates"

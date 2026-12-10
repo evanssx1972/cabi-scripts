@@ -1,0 +1,56 @@
+# Alerts on the Laptop and Server Estate collectors (jobs "laptops" and "servers"). They show on the NOC by area
+# (names starting Trend/FortiClient -> Security, Windows -> Windows, *Collector* -> Monitoring feeds) and go to the existing email routes.
+# Apply: kubectl apply -f estate-alerts.yaml
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-estate-alerts
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+    - name: cabi.estate
+      rules:
+        - alert: LaptopEstateCollectorDown
+          expr: time() - max(laptop_collector_last_run_timestamp) > 3 * 3600 or max(laptop_up) == 0
+          for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: "Laptop Estate collector has not run for 3 hours (or every source failed)"
+            description: "kubectl -n monitoring get jobs | grep laptop, then kubectl -n monitoring logs job/<name>. Dashboard: /d/cabi-laptops"
+        - alert: ServerEstateCollectorDown
+          expr: time() - max(server_collector_last_run_timestamp) > 3 * 3600 or max(server_up) == 0
+          for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: "Server Estate collector has not run for 3 hours (or every source failed)"
+            description: "kubectl -n monitoring get jobs | grep server, then kubectl -n monitoring logs job/<name>. Dashboard: /d/cabi-servers"
+        - alert: TrendAgentMissingOnServers
+          expr: max(server_required_agent{agent="Trend",state="missing"}) > 0
+          for: 24h
+          labels: {severity: warning, team: security}
+          annotations:
+            summary: "{{ $value }} server(s) in use have no Trend Vision One agent"
+            description: "Install the Trend agent. List: Server Estate > Servers missing an agent. /d/cabi-servers"
+        - alert: TrendOrFortiClientMissingOnLaptops
+          expr: sum(laptop_required_agent{agent=~"Trend|FortiClient",state="missing"}) > 10
+          for: 24h
+          labels: {severity: warning, team: security}
+          annotations:
+            summary: "{{ $value }} laptop agent gaps (Trend / FortiClient missing)"
+            description: "Laptop Estate > Required agents. Deploy via PDQ. /d/cabi-laptops"
+        - alert: WindowsServerUpdatesOverdue
+          expr: max(server_os_compliance{state="Updates over 14 days"}) > 0
+          for: 6h
+          labels: {severity: warning}
+          annotations:
+            summary: "{{ $value }} server(s) have critical/important updates missing for over 14 days"
+            description: "Cyber Essentials automatic fail. Patch via Heimdal. Server Estate > Servers not compliant on OS or patching. /d/cabi-servers"
+        - alert: WindowsServerUnsupportedOS
+          expr: max(server_os_compliance{state="Unsupported OS"}) > 0
+          for: 24h
+          labels: {severity: info}
+          annotations:
+            summary: "{{ $value }} server(s) run an operating system past end of support"
+            description: "Upgrade, migrate or isolate. /d/cabi-servers"

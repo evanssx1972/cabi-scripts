@@ -1,0 +1,18 @@
+# NOC dashboard: firing CABI alerts with an 'area' label (from the alert name / team), and a severity score 0 info, 1 warning, 2 critical.
+# Apply: kubectl apply -f cabi-noc-rules.yaml
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-noc
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+  - name: cabi.noc
+    interval: 30s
+    rules:
+    - record: cabi:noc_alerts
+      expr: label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(ALERTS{alertstate="firing",alertname!~"Watchdog|InfoInhibitor"}, "area", "Other", "alertname", ".*"), "area", "Kubernetes", "alertname", "(Kube|Node|etcd|Etcd|CPUThrottling|TargetDown|Prometheus|Alertmanager|CoreDNS|Config|Longhorn|CertManager|Cabi|K8s|Capacity|Cluster|RabbitMQ|Rabbitmq|Nginx|NGINX|Seq|AppStopped|Pod|Container|Job|CronJob|Deployment|StatefulSet|DaemonSet|PersistentVolume|Health).*"), "area", "Websites", "alertname", ".*(Website|Site|Probe|Ssl|SSL|Certificate|Cert|Uptime|Blackbox).*"), "area", "AKS", "alertname", "(AKS|Aks).*"), "area", "AKS", "cluster", "aks.*"), "area", "Windows", "alertname", "(Windows|AD[A-Z]|DC[A-Z]|DomainController).*"), "area", "Storage & VMware", "alertname", "(VMware|Vmware|Datastore|ESXi|Esxi|VCenter|Vcenter|ME5|SC[A-Z]).*"), "area", "Network", "alertname", "(WUG|Wug|WhatsUp|Whatsup|FortiGate|FortiSwitch|FortiAP|VMwareVcdEdge|VMwareVcdIpsec).*"), "area", "Backups", "alertname", ".*(Backup|Veeam|Snapshot).*"), "area", "Security", "alertname", "(Ms|MS|Defender|SecureScore|Faz|FAZ|FortiClient|Ems|EMS|Tv1|TV1|Trend|Nessus|Kev|KEV|Risky|Intune).*"), "area", "Security", "team", "security"), "area", "Helpdesk", "alertname", "Freshservice.*"), "area", "Helpdesk", "team", "helpdesk"), "area", "Monitoring feeds", "alertname", ".*(CollectorDown|CollectorStale|Collector).*")
+    - record: cabi:noc_alerts:severity
+      expr: (cabi:noc_alerts{severity="critical"} * 2) or (cabi:noc_alerts{severity="warning"} * 1) or (cabi:noc_alerts * 0)

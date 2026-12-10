@@ -1,0 +1,56 @@
+# SQL Server Agent service and job results - every 5 minutes. No rows on Express (no Agent).
+collector_name: mssql_agent
+min_interval: 5m
+metrics:
+  - metric_name: mssql_agent_running
+    type: gauge
+    help: '1 = SQL Server Agent service running, 0 = stopped.'
+    values: [running]
+    query: |
+      SELECT CAST(CASE WHEN status = 4 THEN 1 ELSE 0 END AS float) AS running
+      FROM sys.dm_server_services
+      WHERE servicename LIKE N'SQL Server Agent%'
+
+  - metric_name: mssql_agent_job_last_outcome
+    type: gauge
+    help: 'Outcome of each job''s last run: 0 failed, 1 succeeded, 2 retry, 3 cancelled, 4 in progress, 5 unknown / never run.'
+    key_labels: [job_name, enabled, category]
+    values: [outcome]
+    query_ref: jobs
+  - metric_name: mssql_agent_job_last_run_age_seconds
+    type: gauge
+    help: 'Seconds since each job last ran (-1 = never run).'
+    key_labels: [job_name, enabled, category]
+    values: [age]
+    query_ref: jobs
+  - metric_name: mssql_agent_job_failures_24h
+    type: gauge
+    help: 'Failed runs of each job in the last 24 hours.'
+    key_labels: [job_name, enabled, category]
+    values: [failures]
+    query_ref: jobs
+
+queries:
+  - query_name: jobs
+    query: |
+      WITH h AS (
+        SELECT job_id,
+               DATEADD(second, (run_time / 10000) * 3600 + ((run_time / 100) % 100) * 60 + run_time % 100,
+                       CONVERT(datetime, CONVERT(char(8), run_date), 112)) AS run_at
+        FROM msdb.dbo.sysjobhistory
+        WHERE step_id = 0 AND run_status = 0
+          AND run_date >= CONVERT(int, CONVERT(char(8), DATEADD(day, -2, GETDATE()), 112))
+      )
+      SELECT j.name AS job_name,
+             CASE WHEN j.enabled = 1 THEN 'yes' ELSE 'no' END AS enabled,
+             ISNULL(c.name, N'') AS category,
+             CAST(CASE WHEN s.last_run_date = 0 THEN 5 ELSE s.last_run_outcome END AS float) AS outcome,
+             CAST(CASE WHEN s.last_run_date = 0 THEN -1
+                  ELSE DATEDIFF(minute,
+                         DATEADD(second, (s.last_run_time / 10000) * 3600 + ((s.last_run_time / 100) % 100) * 60 + s.last_run_time % 100,
+                                 CONVERT(datetime, CONVERT(char(8), s.last_run_date), 112)),
+                         GETDATE()) * 60 END AS float) AS age,
+             CAST((SELECT COUNT(*) FROM h WHERE h.job_id = j.job_id AND h.run_at >= DATEADD(day, -1, GETDATE())) AS float) AS failures
+      FROM msdb.dbo.sysjobs j
+      JOIN msdb.dbo.sysjobservers s ON s.job_id = j.job_id
+      LEFT JOIN msdb.dbo.syscategories c ON c.category_id = j.category_id

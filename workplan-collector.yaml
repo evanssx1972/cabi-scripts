@@ -1,0 +1,66 @@
+# Work plan collector (added 16 Nov 2026). Installed by install-workplan-collector.sh, which adds its own
+# items (workplan.env, workplan-metrics.py) to the shared Secret and ConfigMap without touching the others.
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: workplan-collector
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: cabi-collector
+    cabi/collector: workplan
+spec:
+  schedule: 25 * * * *
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 300
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: cabi-collector
+            cabi/collector: workplan
+        spec:
+          serviceAccountName: cabi-collector
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          containers:
+          - name: collector
+            image: python:3.12-alpine
+            command: [python3, /scripts/workplan-metrics.py]
+            env:
+            - name: CABI_ENV_DIR
+              value: /etc/cabi
+            - name: PUSHGATEWAY_URL
+              value: http://pushgateway.monitoring.svc:9091
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+            volumeMounts:
+            - name: creds
+              mountPath: /etc/cabi
+              readOnly: true
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+          volumes:
+          - name: creds
+            secret:
+              secretName: cabi-collector-creds
+              defaultMode: 256
+              items:
+              - key: workplan.env
+                path: workplan.env
+          - name: scripts
+            configMap:
+              name: cabi-collector-scripts

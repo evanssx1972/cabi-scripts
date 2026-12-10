@@ -1,0 +1,40 @@
+# Nessus Professional -> Pushgateway collector (job="nessus"), every 6 hours. Read-only.
+# Secret nessus-collector-creds (keys NESSUS_URL, NESSUS_ACCESS_KEY, NESSUS_SECRET_KEY, optional NESSUS_SCANS) - created by
+# install-nessus-collector.sh from ~/.config/cabi/nessus.env. Script: ConfigMap nessus-collector-script.
+# Needs: nodes (10.10.4.0/24) -> tenable-nessus.cabi.org:8834, and -> www.cisa.gov:443 for the KEV list.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: nessus-collector
+  namespace: monitoring
+  labels: {app.kubernetes.io/name: nessus-collector}
+spec:
+  schedule: "17 */6 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels: {app.kubernetes.io/name: nessus-collector}
+        spec:
+          restartPolicy: Never
+          serviceAccountName: cabi-collector
+          automountServiceAccountToken: false
+          securityContext: {runAsNonRoot: true, runAsUser: 65534, seccompProfile: {type: RuntimeDefault}}
+          containers:
+          - name: collector
+            image: python:3.12-alpine
+            command: ["python3", "/scripts/nessus-metrics.py"]
+            envFrom: [{secretRef: {name: nessus-collector-creds}}]
+            env: [{name: PUSHGATEWAY_URL, value: "http://pushgateway.monitoring.svc:9091"}]
+            resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 512Mi}}
+            securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+            volumeMounts: [{name: script, mountPath: /scripts, readOnly: true}]
+          volumes:
+          - name: script
+            configMap: {name: nessus-collector-script}

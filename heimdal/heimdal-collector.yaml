@@ -1,0 +1,68 @@
+# Heimdal patching collector - reads the Heimdal API (endpoints + Microsoft updates installed / missing / failed) and pushes
+# patch compliance and success metrics to the Pushgateway (job="heimdal") for the Heimdal Patching dashboard (uid cabi-heimdal).
+# Credentials: Secret monitoring/heimdal-collector-creds (heimdal.env)   Script: ConfigMap monitoring/heimdal-collector-script
+# Both created by install-heimdal-collector.sh. Run now: kubectl -n monitoring create job --from=cronjob/heimdal-collector heimdal-now
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: heimdal-collector
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: cabi-collector
+    cabi/collector: heimdal
+spec:
+  schedule: '17 * * * *'
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 1800
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: cabi-collector
+            cabi/collector: heimdal
+        spec:
+          serviceAccountName: cabi-collector
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          containers:
+          - name: collector
+            image: python:3.12-alpine
+            command: ["python3", "/scripts/heimdal-metrics.py"]
+            env:
+            - name: CRED_DIR
+              value: /etc/cabi
+            - name: PUSHGATEWAY_URL
+              value: http://pushgateway.monitoring.svc:9091
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 384Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              runAsNonRoot: true
+              runAsUser: 65534
+              runAsGroup: 65534
+            volumeMounts:
+            - name: creds
+              mountPath: /etc/cabi
+              readOnly: true
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+          volumes:
+          - name: creds
+            secret:
+              secretName: heimdal-collector-creds
+              defaultMode: 0444
+          - name: scripts
+            configMap:
+              name: heimdal-collector-script

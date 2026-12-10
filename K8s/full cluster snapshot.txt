@@ -1,0 +1,85 @@
+mkdir -p ~/scripts
+cat > ~/scripts/k8s-cluster-snapshot.sh <<'SCRIPT_END'
+#!/usr/bin/env bash
+# READ-ONLY full picture of the cluster. Saves to ~/k8s-health/snapshot-<time>.txt
+OUT=~/k8s-health/snapshot-$(date -u +%Y-%m-%d_%H%M).txt
+mkdir -p ~/k8s-health
+VIP=10.10.4.20
+MAXPODS=110
+k() { kubectl --request-timeout=30s "$@"; }
+h() { printf '\n===== %s =====\n' "$*"; }
+{
+echo "Cluster snapshot $(date -u '+%F %T') UTC from $(hostname)"
+
+h "1. API and VIP"
+k get --raw='/readyz' >/dev/null 2>&1 && echo "API via VIP $VIP: OK" || echo "API via VIP $VIP: FAILED"
+ip -4 addr | grep -q "$VIP/" && echo "This master ($(hostname)) holds the VIP" || echo "VIP is on another master"
+echo "keepalived state changes on $(hostname), last 12h:"
+sudo -n journalctl -u keepalived --since '-12h' --no-pager 2>/dev/null | grep -E 'Entering (MASTER|BACKUP|FAULT)' | tail -10 || echo "(needs sudo)"
+
+h "2. Nodes (Ready? cordoned? pods vs limit $MAXPODS)"
+printf '%-24s %-10s %-14s %5s\n' NODE STATUS SCHEDULING PODS
+for n in $(k get nodes -o name | cut -d/ -f2); do
+  st=$(k get node "$n" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+  [[ $st == True ]] && st=Ready || st=NOT-READY
+  cord=$(k get node "$n" -o jsonpath='{.spec.unschedulable}'); [[ $cord == true ]] && cord=CORDONED || cord=ok
+  pods=$(k get pods -A --field-selector spec.nodeName="$n",status.phase!=Succeeded,status.phase!=Failed --no-headers 2>/dev/null | wc -l)
+  flag=""; (( pods >= MAXPODS - 5 )) && flag="  <-- nearly full"
+  printf '%-24s %-10s %-14s %5s%s\n' "$n" "$st" "$cord" "$pods" "$flag"
+done
+echo; echo "Node pressure conditions (should be empty):"
+k get nodes -o json | jq -r '.items[] | .metadata.name as $n | .status.conditions[] | select(.type!="Ready" and .status=="True") | "  \($n): \(.type)"'
+
+h "3. Control plane (kube-system pods not Running)"
+k -n kube-system get pods --no-headers | grep -Ev 'Running|Completed' || echo "all Running"
+
+h "4. Pods - totals by state"
+k get pods -A --no-headers | awk '{print $4}' | sort | uniq -c | sort -rn
+
+h "5. Pods stuck Terminating (> 10 min)"
+k get pods -A -o json | jq -r --argjson now "$(date +%s)" '.items[] | select(.metadata.deletionTimestamp)
+  | select(($now - (.metadata.deletionTimestamp|fromdateiso8601)) > 600)
+  | "  \(.metadata.namespace)/\(.metadata.name)  node=\(.spec.nodeName)"' | tee /tmp/snap-term.txt
+[[ -s /tmp/snap-term.txt ]] || echo "none"
+
+h "6. Pods not ready (excluding Completed jobs) - by node"
+k get pods -A -o wide --no-headers | awk '$4!="Completed" && $4!="Succeeded" { split($3,r,"/"); if (r[1]!=r[2] || $4!="Running") print }' \
+  | awk '{n=$(NF-2); c[n]++; print "  "$1"/"$2"  "$4"  restarts="$5"  node="n} END {print ""; for (n in c) print "  count on "n": "c[n]}'
+
+h "7. Pending pods - reasons"
+k get pods -A --field-selector status.phase=Pending -o json | jq -r '.items[] | "  \(.metadata.namespace)/\(.metadata.name): \([(.status.conditions // [])[] | select(.type=="PodScheduled" and .status=="False") | .message][0] // "scheduled, waiting to start (check: kubectl describe pod)")"' | head -40
+
+h "8. Deployments / StatefulSets / DaemonSets not fully available"
+k get deploy -A --no-headers | awk '{split($3,r,"/"); if (r[1]!=r[2]) print "  deploy "$1"/"$2"  ready="$3}'
+k get sts -A --no-headers | awk '{split($3,r,"/"); if (r[1]!=r[2]) print "  sts    "$1"/"$2"  ready="$3}'
+k get ds -A --no-headers | awk '$3!=$8 {print "  ds     "$1"/"$2"  desired="$3" ready="$6" available="$8}'
+
+h "9. Longhorn"
+echo "Volumes by state/robustness:"
+k -n longhorn-system get volumes.longhorn.io -o json | jq -r '.items[] | "\(.status.state)/\(.status.robustness)"' | sort | uniq -c
+echo "Volumes NOT healthy:"
+k -n longhorn-system get volumes.longhorn.io -o json | jq -r '.items[] | select(.status.robustness!="healthy" and .status.state=="attached") | "  \(.metadata.name)  \(.status.robustness)  pvc=\(.status.kubernetesStatus.namespace)/\(.status.kubernetesStatus.pvcName)"'
+echo "Longhorn pods not Running:"
+k -n longhorn-system get pods --no-headers | grep -v Running || echo "  none"
+echo "auto-delete setting: $(k -n longhorn-system get settings.longhorn.io auto-delete-pod-when-volume-detached-unexpectedly -o jsonpath='{.value}')"
+
+h "10. PVCs not Bound"
+k get pvc -A --no-headers | awk '$3!="Bound"' || true
+
+h "11. Key services"
+for ns in ingress-nginx metallb-system cert-manager monitoring build-agents; do
+  bad=$(k -n $ns get pods --no-headers 2>/dev/null | grep -Ev 'Running|Completed')
+  [[ -z $bad ]] && echo "  $ns: all Running" || { echo "  $ns:"; echo "$bad" | sed 's/^/    /'; }
+done
+for ns in development staging; do echo "  RabbitMQ $ns: $(k -n $ns get pods --no-headers 2>/dev/null | grep rabbit-server | awk '{printf "%s %s %s  ", $1,$2,$3}')"; done
+
+h "12. Warning events, last 30 min (top reasons)"
+k get events -A --field-selector type=Warning -o json | jq -r --argjson now "$(date +%s)" '.items[]
+  | select(($now - ((.lastTimestamp // .eventTime // .metadata.creationTimestamp)|sub("\\.[0-9]+";"")|fromdateiso8601)) < 1800)
+  | .reason' | sort | uniq -c | sort -rn | head -15
+
+echo; echo "Saved to $OUT"
+} 2>&1 | tee "$OUT"
+SCRIPT_END
+sudo true
+bash ~/scripts/k8s-cluster-snapshot.sh

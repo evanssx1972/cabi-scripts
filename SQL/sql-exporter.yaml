@@ -1,0 +1,116 @@
+# SQL Server metrics for Prometheus/Grafana (DBA POC) - sql_exporter in the monitoring namespace.
+# One pod polls every SQL Server in sql-servers.txt over TCP 1433 with the read-only cabi_monitor login.
+# Nothing is installed on the SQL Servers (the OS side comes from windows_exporter, already deployed).
+#
+# Applied by install-sql-exporter.sh, which also creates:
+#   Secret    monitoring/mssql-exporter-dsn      one connection string per server (key = server name)
+#   ConfigMap monitoring/sql-exporter-config     sql_exporter.yml (server list) + collectors/*.collector.yml
+# Image: https://github.com/burningalchemist/sql_exporter
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sql-exporter
+  namespace: monitoring
+automountServiceAccountToken: true
+---
+# sql_exporter reads the connection strings straight from the Secret (k8ssecret://), so no password is in the ConfigMap
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sql-exporter-read-dsn
+  namespace: monitoring
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [mssql-exporter-dsn]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sql-exporter-read-dsn
+  namespace: monitoring
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: sql-exporter-read-dsn
+subjects:
+  - kind: ServiceAccount
+    name: sql-exporter
+    namespace: monitoring
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sql-exporter
+  namespace: monitoring
+  labels: {app: sql-exporter}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: sql-exporter}
+  template:
+    metadata:
+      labels: {app: sql-exporter}
+    spec:
+      serviceAccountName: sql-exporter
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: sql-exporter
+          image: burningalchemist/sql_exporter:0.25.0
+          args:
+            - --config.file=/etc/sql_exporter/sql_exporter.yml
+            - --config.target-label=server          # metrics carry server="<name in sql-servers.txt>"
+            - --log.level=info
+          ports:
+            - {name: http, containerPort: 9399}
+          readinessProbe:
+            tcpSocket: {port: http}
+            initialDelaySeconds: 5
+          livenessProbe:
+            tcpSocket: {port: http}
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          resources:
+            requests: {cpu: 20m, memory: 48Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: config, mountPath: /etc/sql_exporter, readOnly: true}
+      volumes:
+        - name: config
+          configMap: {name: sql-exporter-config}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sql-exporter
+  namespace: monitoring
+  labels: {app: sql-exporter}
+spec:
+  selector: {app: sql-exporter}
+  ports:
+    - {name: http, port: 9399, targetPort: http}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: sql-exporter
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  selector:
+    matchLabels: {app: sql-exporter}
+  endpoints:
+    - port: http
+      interval: 60s
+      scrapeTimeout: 50s
+      # keep job="mssql" and server/host/env from the exporter (the pod's own metrics get job="sql-exporter")
+      honorLabels: true
