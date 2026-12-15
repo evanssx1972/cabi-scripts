@@ -25,7 +25,7 @@ CH = [
     ("cabi-veeam-alerts", "VeeamRepositoryCritical", "capacity_bytes) < 3", "capacity_bytes) < 2"),
     ("cabi-veeam-alerts", "VeeamRepositoryAlmostFull", "capacity_bytes) < 10", "capacity_bytes) < 5"),
     ("cabi-aks-perf-alerts", "AKSNodeDiskHigh", "fs_capacity_bytes > 85", "fs_capacity_bytes > 95"),
-    ("cabi-aks-perf-alerts", "AKSVolumeAlmostFull", "> 85 unless", "> 95 unless"),
+    ("cabi-aks-perf-alerts", "AKSVolumeAlmostFull", "pvc_capacity_bytes) > 85", "pvc_capacity_bytes) > 95"),
     ("cabi-aks-perf-alerts", "AKSVolumeAlmostFull", "capacity_bytes) > 90)", "capacity_bytes) > 95)"),
     ("cabi-capacity-alerts", "LonghornDiskOver85Percent", "capacity_bytes) > 85", "capacity_bytes) > 95"),
     ("cabi-mssql-alerts", "MssqlVolumeFreeLow", 'size_bytes{job="mssql"} < 10', 'size_bytes{job="mssql"} < 5'),
@@ -58,6 +58,7 @@ for name in rules:
         if not hit:
             problems.append("%s: %s not found" % (name, alert)); continue
         for x in hit:
+            if new in x["expr"]: continue   # already done - safe to re-run
             if x["expr"].count(old) != 1:
                 problems.append("%s: %s - expected text not found once, left as is" % (name, alert)); continue
             x["expr"] = x["expr"].replace(old, new)
@@ -86,6 +87,7 @@ for name in rules:
         found = True; t2 = t; notes = []
         for rule_name, alert, old, new in CH:
             if rule_name != name: continue
+            if new in t2: continue   # already done
             for o, n in ((old, new), (old.replace('"', '\\"'), new.replace('"', '\\"'))):
                 if t2.count(o) == 1:
                     t2 = t2.replace(o, n); break
