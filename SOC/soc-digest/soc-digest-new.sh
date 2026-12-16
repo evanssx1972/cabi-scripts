@@ -3,6 +3,7 @@
 #   Today's top 3        - critical alerts, red numbers, new alerts, feeds down - in that order
 #   1. Needs a person    - what needs a person, with the change since yesterday (Prometheus)
 #   2. Executive team    - failed sign-ins for the 11 exec accounts (Entra ID + AD)
+#   2b. Global admins    - the same for every account holding Global Administrator (list looked up each run)
 #   3. Security alerts   - grouped by alert; "New or changed" = not firing this time yesterday, then "Ongoing".
 #                          Alerts whose detail is already in section 2 or 5 are listed once in a short line instead.
 #   4. Overnight         - security alerts that fired in the last 24h and have since cleared, with where
@@ -67,7 +68,7 @@ WHERE='def where: (.hostname // .host // .user // .account // .device // .machin
   def places: unique | if length > 8 then (.[:8] | join(", ")) + " +\(length - 8) more" else join(", ") end;
   def few: map(select(. != "-")) | unique | if length == 0 then "" elif length > 3 then " - " + (.[:3] | join(", ")) + " +\(length-3) more" else " - " + join(", ") end;
   # alerts whose detail is already shown in another section of this digest
-  def covered: if test("^ExecTeam") then "2. Executive team" elif test("^MsHighSeverityIncident|^MsIncident") then "5. Work queues - Defender incidents"
+  def covered: if test("^ExecTeam") then "2. Executive team" elif test("^GlobalAdmin") then "2b. Global administrators" elif test("^MsHighSeverityIncident|^MsIncident") then "5. Work queues - Defender incidents"
                elif test("^NessusEolHost") then "5. Work queues - EOL hosts" elif test("^MsRiskyUser") then "5. Work queues - Risky users (medium/high)" else "" end;'
 
 # ---------- 1. Today's numbers (needs a person)
@@ -81,6 +82,8 @@ Malware detections 30d;max(ems_detections_30d) or vector(0);1;5;down;cabi-hub-so
 High-risk machines (Defender);sum(ms_mde_machines_by_risk{risk="high"}) or vector(0);1;1;down;cabi-hub-soc?dtab=microsoft;
 Exec team failed sign-ins 24h;sum(login_exec_failures_24h{job="logins"});1;5;down;cabi-hub-soc?dtab=identity;
 Exec team MFA failed / blocked 24h;sum(login_exec_risky_24h{job="logins"});1;1;down;cabi-hub-soc?dtab=identity;
+Global admin failed sign-ins 24h;sum(login_admin_failures_24h{job="logins"}) or vector(0);1;5;down;cabi-hub-soc?dtab=identity;
+Global admin MFA failed / blocked 24h;sum(login_admin_risky_24h{job="logins"}) or vector(0);1;1;down;cabi-hub-soc?dtab=identity;
 Password-spray IPs 24h;count(login_ip_distinct_users_24h{job="logins",source="Entra ID"} >= 10) or vector(0);1;1;down;cabi-hub-soc?dtab=identity;
 AD lockouts 24h;sum(increase(addc_auth_failures_total{job="ad-dc",type="lockout"}[24h]));1;20;down;cabi-hub-soc?dtab=identity;
 Firewall admin login failures 24h;sum(login_failures_24h{job="logins",source="FortiGate",category="Firewall admin login"}) or vector(0);1;10;down;cabi-hub-soc?dtab=identity;
@@ -217,15 +220,18 @@ done <<<"$QUEUES"
 
 # ---------- 2. Executive team sign-ins (added Dec 2026) - from the failed-logins collector (job="logins", Entra ID) + AD domain controllers
 EXEC_RE='(?i)(|.*[^a-z.])(a[.]robinson|c[.]mcnamara|d[.]elger|d[.]croft|g[.]pitts|l[.]kimutai|l[.]copsey|p[.]ombonyo|s[.]brannan|s[.]holmes|u[.]kuhlmann)(|@.*)'
-: > "$T/exec.html"
-XF=$(q 'login_exec_failures_24h{job="logins"}'); XR=$(q 'login_exec_risky_24h{job="logins"}'); XI=$(q 'login_exec_ips_24h{job="logins"}')
-XC=$(q 'login_exec_countries_24h{job="logins"}'); XL=$(q 'login_exec_last_failure_timestamp{job="logins"}')
-XRE=$(q 'login_exec_recent_failure{job="logins"}'); XAD=$(q "addc_recent_failed_logons{job=\"ad-dc\",account=~\"$EXEC_RE\"}")
+# signin_section PREFIX NOUN AD_REGEX OUTFILE NODATA_TEXT  (PREFIX exec = login_exec_*, admin = login_admin_*)
+signin_section() {
+local PFX=$1 NOUN=$2 ADRE=$3 OUT=$4 NODATA=$5
+: > "$OUT"
+XF=$(q "login_${PFX}_failures_24h{job=\"logins\"}"); XR=$(q "login_${PFX}_risky_24h{job=\"logins\"}"); XI=$(q "login_${PFX}_ips_24h{job=\"logins\"}")
+XC=$(q "login_${PFX}_countries_24h{job=\"logins\"}"); XL=$(q "login_${PFX}_last_failure_timestamp{job=\"logins\"}")
+XRE=$(q "login_${PFX}_recent_failure{job=\"logins\"}"); XAD='[]'; [ -n "$ADRE" ] && XAD=$(q "addc_recent_failed_logons{job=\"ad-dc\",account=~\"$ADRE\"}")
 for v in XF XR XI XC XL XRE XAD; do [ -n "${!v}" ] || printf -v "$v" '%s' '[]'; done
 if [ "$(jq length <<<"$XF")" -eq 0 ]; then
-  echo '<p style="color:#c0392b"><b>No executive team data</b> - the failed-logins collector has not reported (or Entra ID is not connected). Check the Failed logins dashboard.</p>' > "$T/exec.html"; FAIL=$((FAIL+1))
+  echo "<p style=\"color:#c0392b\"><b>No $NOUN data</b> - $NODATA</p>" > "$OUT"; FAIL=$((FAIL+1))
 else
-  jq -r --argjson r "$XR" --argjson i "$XI" --argjson c "$XC" --argjson l "$XL" --argjson re "$XRE" --argjson ad "$XAD" --arg url "$G/d/cabi-hub-soc?dtab=identity" '
+  jq -r --argjson r "$XR" --argjson i "$XI" --argjson c "$XC" --argjson l "$XL" --argjson re "$XRE" --argjson ad "$XAD" --arg url "$G/d/cabi-hub-soc?dtab=identity" --arg noun "$NOUN" '
     def esc: tostring | gsub("&";"&amp;") | gsub("<";"&lt;") | gsub(">";"&gt;");
     def val($a; $u): ([$a[] | select(.metric.user == $u) | .value[1] | tonumber] | first) // 0;
     def when: floor | strflocaltime("%a %d %b %H:%M");
@@ -235,9 +241,9 @@ else
     | ($all | map(select(.f > 0)) | sort_by(-.r, -.f)) as $hit
     | ($all | map(select(.f == 0)) | map(.name) | sort) as $clean
     | (if ($hit|length) == 0 and ($ad|length) == 0 then
-         "<p style=\"color:#27ae60\"><b>No failed sign-ins</b> for the \($all|length) executive accounts in the last 24 hours.</p>"
+         "<p style=\"color:#27ae60\"><b>No failed sign-ins</b> for the \($all|length) \($noun) accounts in the last 24 hours.</p>"
        else
-         "<p style=\"margin:4px 0;font-size:12px;color:#555\"><b>\($hit|length)</b> of \($all|length) executive accounts had failed Entra ID sign-ins in the last 24 hours. A one-off typo from a known country is normal; <b style=\"color:#c0392b\">MFA failed / blocked</b>, several IPs or an unfamiliar country is not - contact the person. <a href=\"\($url)\">Failed logins dashboard</a></p>",
+         "<p style=\"margin:4px 0;font-size:12px;color:#555\"><b>\($hit|length)</b> of \($all|length) \($noun) accounts had failed Entra ID sign-ins in the last 24 hours. A one-off typo from a known country is normal; <b style=\"color:#c0392b\">MFA failed / blocked</b>, several IPs or an unfamiliar country is not - contact the person. <a href=\"\($url)\">Failed logins dashboard</a></p>",
          (if ($hit|length) > 0 then
            "<table cellspacing=\"0\" style=\"border-collapse:collapse;width:100%;font-size:12px\"><tr style=\"background:#f2f2f2;text-align:left\"><th style=\"padding:4px 6px\">Name</th><th style=\"padding:4px 6px\">Account</th><th style=\"padding:4px 6px\">Failures 24h</th><th style=\"padding:4px 6px\">MFA failed / blocked</th><th style=\"padding:4px 6px\">Source IPs</th><th style=\"padding:4px 6px\">Countries</th><th style=\"padding:4px 6px\">Last failure</th></tr>",
            ($hit[] | "<tr style=\"vertical-align:top\">\(td)<b>\(.name|esc)</b></td>\(td)\(.user|esc)</td>\(td)<span style=\"color:#fff;background:#e67e22;padding:1px 6px;border-radius:3px;font-weight:bold\">\(.f)</span></td>\(td)\(if .r > 0 then "<span style=\"color:#fff;background:#c0392b;padding:1px 6px;border-radius:3px;font-weight:bold\">\(.r)</span>" else "0" end)</td>\(td)\(.ips)</td>\(td)\(.cc)</td>\(td)\(if .last > 0 then (.last|when) else "-" end)</td></tr>"),
@@ -255,8 +261,12 @@ else
            "</table>"
           else empty end),
          (if ($clean|length) > 0 then "<p style=\"font-size:11px;color:#27ae60;margin-top:6px\">No failures: \($clean | map(esc) | join(", ")).</p>" else empty end)
-       end)' <<<"$XF" > "$T/exec.html" || { echo '<p style="color:#c0392b">Could not build the executive team section.</p>' > "$T/exec.html"; FAIL=$((FAIL+1)); }
+       end)' <<<"$XF" > "$OUT" || { echo "<p style=\"color:#c0392b\">Could not build the $NOUN section.</p>" > "$OUT"; FAIL=$((FAIL+1)); }
 fi
+}
+signin_section exec "executive team" "$EXEC_RE" "$T/exec.html" "the failed-logins collector has not reported (or Entra ID is not connected). Check the Failed logins dashboard."
+# ---------- 2b. Global administrators (added 16 Dec 2026) - who holds Global Administrator is looked up by the collector each run
+signin_section admin "Global Administrator" "" "$T/admins.html" "the failed-logins collector could not list the Global Administrators (needs RoleManagement.Read.Directory) or has not reported."
 
 # ---------- 7. Feeds: collectors with an up flag, plus the push-based security feeds; only problems are listed
 : > "$T/feeds.rows"; FDOWN=0; FOK=0
@@ -311,6 +321,7 @@ H='<div style="margin:18px 0 4px;font-size:15px;font-weight:bold;border-bottom:2
   echo "${H}Today's top 3</div>"; cat "$T/top3.html"
   echo "${H}1. Needs a person today</div>"; cat "$T/needs.html"
   echo "${H}2. Executive team - failed sign-ins (24h)</div>"; cat "$T/exec.html"
+  echo "${H}2b. Global administrators - failed sign-ins (24h)</div>"; cat "$T/admins.html"
   echo "${H}3. Security alerts firing</div>"; cat "$T/alerts.html"
   echo "${H}4. Fired overnight and cleared</div>"; cat "$T/overnight.html"
   echo "${H}5. Work queues</div>"; cat "$T/queues.html"

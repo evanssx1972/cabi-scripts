@@ -1,0 +1,4 @@
+Grafana runs version 13.3.2 (on-prem Kubernetes), which is not affected by CVE-2025-4123.
+Windows servers are patched with Heimdal, not WSUS.
+Backups are Veeam; the HQ Hyper-V cluster (HVCluster: HQ-HV1-01/02) is the VMware exit target and is still being built.
+MarkLogic servers (cabiml*, stagingml*) are rebooted one host at a time with the MarkLogic team.
