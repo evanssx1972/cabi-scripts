@@ -5,7 +5,9 @@
 
 .DESCRIPTION
     Recreates the deleted 'LLM' server for Vidhi Shah's Compendium datasheet work:
-      - g5.xlarge (1 x NVIDIA A10G 24 GB) in eu-west-2, Ubuntu 22.04 Deep Learning image (NVIDIA drivers + CUDA ready)
+      - first GPU type with capacity, tried in order across every London zone:
+        g6.xlarge (L4 24 GB) -> g5.xlarge (A10G 24 GB) -> g4dn.xlarge (T4 16 GB, last resort)
+      - Ubuntu 22.04 Deep Learning image (NVIDIA drivers + CUDA ready)
       - 250 GB encrypted gp3 disk that SURVIVES termination
       - optional Ollama pre-install (Vidhi then pulls her models)
       - SSH allowed only from the CIDRs you list
@@ -19,6 +21,9 @@
 
 .EXAMPLE
     .\aws-rebuild-juno.ps1 -AllowedCidrs '185.17.164.196/32','<other CABI IP>/32' -InstallOllama
+
+.EXAMPLE
+    .\aws-rebuild-juno.ps1 -AllowedCidrs '185.17.164.196/32' -InstallOllama -InstanceTypes g6.xlarge,g5.xlarge
 #>
 [CmdletBinding()]
 param(
@@ -26,7 +31,8 @@ param(
     [string]   $SsoSession     = 'cabi',
     [string]   $Region         = 'eu-west-2',
     [string]   $Name           = 'Juno-Compendium',
-    [string]   $InstanceType   = 'g5.xlarge',
+    [Alias('InstanceType')]
+    [string[]] $InstanceTypes  = @('g6.xlarge', 'g5.xlarge', 'g4dn.xlarge'),   # tried in this order
     [int]      $DiskGb         = 250,
     [Parameter(Mandatory = $true)] [string[]] $AllowedCidrs,  # who may SSH in, e.g. CABI office/VPN public IPs as x.x.x.x/32
     [string]   $ReclaimIp      = '35.176.54.207',
@@ -73,36 +79,40 @@ Write-Host "  Image   : $($img.Name) ($ami)"
 
 $vpc = ((AwsJson @('ec2', 'describe-vpcs', '--filters', 'Name=isDefault,Values=true')).Vpcs | Select-Object -First 1).VpcId
 if (-not $vpc) { throw 'No default VPC in this region.' }
-$azs = @((AwsJson @('ec2', 'describe-instance-type-offerings', '--location-type', 'availability-zone', '--filters', "Name=instance-type,Values=$InstanceType")).InstanceTypeOfferings.Location)
-$subnets = @((AwsJson @('ec2', 'describe-subnets', '--filters', "Name=vpc-id,Values=$vpc", 'Name=default-for-az,Values=true')).Subnets |
-          Where-Object { $azs -contains $_.AvailabilityZone } | Sort-Object AvailabilityZone)
-if (-not $subnets.Count) { throw "No default subnet in an AZ that offers $InstanceType." }
-Write-Host "  Network : default VPC $vpc; will try zones $(($subnets | ForEach-Object { $_.AvailabilityZone }) -join ', ') in turn if one has no GPU capacity"
+$allSubnets = @((AwsJson @('ec2', 'describe-subnets', '--filters', "Name=vpc-id,Values=$vpc", 'Name=default-for-az,Values=true')).Subnets | Sort-Object AvailabilityZone)
+$attempts = New-Object System.Collections.Generic.List[object]
+foreach ($t in $InstanceTypes) {
+    $azs = @((AwsJson @('ec2', 'describe-instance-type-offerings', '--location-type', 'availability-zone', '--filters', "Name=instance-type,Values=$t")).InstanceTypeOfferings.Location)
+    foreach ($sn in $allSubnets) { if ($azs -contains $sn.AvailabilityZone) { $attempts.Add([pscustomobject]@{ Type = $t; Subnet = $sn }) } }
+}
+if (-not $attempts.Count) { throw "None of $($InstanceTypes -join ', ') is offered in any default subnet of $Region." }
+Write-Host "  Network : default VPC $vpc"
+Write-Host "  Will try, in order: $(($attempts | ForEach-Object { "$($_.Type)@$($_.Subnet.AvailabilityZone)" }) -join ', ')"
 
 $existing = (AwsJson @('ec2', 'describe-instances', '--filters', "Name=tag:Name,Values=$Name", 'Name=instance-state-name,Values=pending,running,stopping,stopped')).Reservations
 if (@($existing).Count) { throw "An instance named '$Name' already exists - stop here to avoid building a second one." }
+$oldDisks = @((AwsJson @('ec2', 'describe-volumes', '--filters', "Name=tag:Name,Values=$Name", 'Name=status,Values=available')).Volumes)
+foreach ($v in $oldDisks) { Write-Host "  Note: unattached disk from an earlier build: $($v.VolumeId) ($($v.Size) GB, $($v.AvailabilityZone)). It still costs money and is still backed up - delete it if not needed: aws ec2 delete-volume --volume-id $($v.VolumeId) --profile $AwsProfile --region $Region" -ForegroundColor Yellow }
 
 Write-Host ''
 Write-Host '  PLAN' -ForegroundColor Yellow
-Write-Host "   - $InstanceType in $Region (first zone with capacity), $DiskGb GB encrypted gp3 disk (kept if the server is terminated)"
+Write-Host "   - First of $($InstanceTypes -join ' > ') with capacity in $Region, $DiskGb GB encrypted gp3 disk (kept if the server is terminated)"
 Write-Host "   - SSH (port 22) allowed only from: $($AllowedCidrs -join ', ')"
 Write-Host "   - Public IP: try to reclaim $ReclaimIp, otherwise a new Elastic IP"
 Write-Host "   - Key pair '$KeyName' (private key saved to $work)"
 Write-Host "   - Ollama pre-installed: $([bool]$InstallOllama)"
 Write-Host "   - Daily snapshots kept 7 days + 7-day Recycle Bin; termination protection on"
 Write-Host "   - Tags: Name=$Name, Project=Juno, Owner=$Owner, CostCode=$CostCode"
-$hourly = @{ 'g5.xlarge' = 1.277; 'g6.xlarge' = 1.0216 }[$InstanceType]
-$rate = if ($hourly) { ('${0}/hour while RUNNING (~${1:N0}/month if left on 24/7)' -f $hourly, ($hourly * 730)) } else { 'see the EC2 price list for this type' }
-Write-Host ("   - Cost: $InstanceType $rate + $DiskGb GB gp3 = ~`${0:N0}/month even when stopped. Stop it when idle." -f ($DiskGb * 0.0928)) -ForegroundColor Yellow
+$price = @{ 'g5.xlarge' = 1.277; 'g6.xlarge' = 1.0216; 'g6.2xlarge' = 1.24095 }
+$rates = ($InstanceTypes | ForEach-Object { if ($price[$_]) { '{0} ${1}/hr' -f $_, $price[$_] } else { "$_ (see price list)" } }) -join ', '
+Write-Host ("   - Cost while RUNNING: $rates. Disk $DiskGb GB gp3 = ~`${0:N0}/month even when stopped." -f ($DiskGb * 0.0928)) -ForegroundColor Yellow
 if ((Read-Host "`n  Type YES to build") -ne 'YES') { Write-Host 'Cancelled - nothing created.'; return }
 
 $tagList = "{Key=Name,Value=$Name},{Key=Project,Value=Juno},{Key=Owner,Value=$Owner},{Key=CostCode,Value=$CostCode}"
 
 # ---------------------------------------------------------------- 2. Key pair
 Step 'Key pair'
-$secretsDir = Join-Path $env:USERPROFILE '.cabi-secrets'
-$null = New-Item -ItemType Directory -Force -Path $secretsDir
-$pem = Join-Path $secretsDir "$KeyName.pem"   # never inside C:\scripts (that folder syncs to GitHub)
+$pem = Join-Path $work "$KeyName.pem"
 if (AwsJson @('ec2', 'describe-key-pairs', '--key-names', $KeyName) -Soft) {
     Write-Host "  '$KeyName' already exists - reusing it (whoever holds its .pem can log in)."
 } else {
@@ -152,24 +162,27 @@ WriteLf $ud $lines
 $bdm = Join-Path $work 'bdm.json'
 WriteLf $bdm @("[{""DeviceName"":""$($img.RootDeviceName)"",""Ebs"":{""VolumeSize"":$DiskGb,""VolumeType"":""gp3"",""Encrypted"":true,""DeleteOnTermination"":false}}]")
 
-$run = $null
-foreach ($subnet in $subnets) {
-    Write-Host "  Trying $($subnet.AvailabilityZone)..."
-    $run = AwsJson @('ec2', 'run-instances', '--image-id', $ami, '--instance-type', $InstanceType, '--key-name', $KeyName,
+$run = $null; $InstanceType = $null
+foreach ($a in $attempts) {
+    $subnet = $a.Subnet
+    Write-Host "  Trying $($a.Type) in $($subnet.AvailabilityZone)..."
+    $run = AwsJson @('ec2', 'run-instances', '--image-id', $ami, '--instance-type', $a.Type, '--key-name', $KeyName,
                  '--security-group-ids', $sg, '--subnet-id', $subnet.SubnetId, '--count', '1',
                  '--block-device-mappings', "file://$bdm", '--user-data', "file://$ud",
                  '--metadata-options', 'HttpTokens=required,HttpEndpoint=enabled', '--disable-api-termination',
                  '--tag-specifications', "ResourceType=instance,Tags=[$tagList]", "ResourceType=volume,Tags=[$tagList,{Key=Backup,Value=juno-daily}]") -Soft
-    if ($run) { break }
-    if ($script:LastErr -notmatch 'InsufficientInstanceCapacity') { throw $script:LastErr }
-    Write-Host "  No $InstanceType capacity in $($subnet.AvailabilityZone) right now - trying the next zone." -ForegroundColor Yellow
+    if ($run) { $InstanceType = $a.Type; break }
+    if ($script:LastErr -match 'VcpuLimitExceeded') { Write-Host "  $($a.Type) is over the account's GPU vCPU limit - skipping." -ForegroundColor Yellow; continue }
+    if ($script:LastErr -notmatch 'InsufficientInstanceCapacity|Unsupported') { throw $script:LastErr }
+    Write-Host "  No $($a.Type) capacity in $($subnet.AvailabilityZone) right now - trying the next option." -ForegroundColor Yellow
 }
-if (-not $run) { throw "AWS has no $InstanceType capacity in any $Region zone at the moment. Nothing else to undo - re-run later (the key, security group and IP are reused)." }
+if (-not $run) { throw "AWS has no capacity for $($InstanceTypes -join ', ') in any $Region zone at the moment. Nothing else to undo - re-run later (the key, security group and IP are reused)." }
+if ($InstanceType -like 'g4dn*') { Write-Host "  NOTE: fell back to $InstanceType - NVIDIA T4 with 16 GB GPU memory, less than the usual 24 GB. Check Vidhi's models fit." -ForegroundColor Yellow }
 $iid = $run.Instances[0].InstanceId
 Write-Host "  Instance $iid launching..."
 & aws ec2 wait instance-running --instance-ids $iid @p
 AwsJson @('ec2', 'associate-address', '--instance-id', $iid, '--allocation-id', $eip.AllocationId) | Out-Null
-Write-Host "  Running, public IP $($eip.PublicIp)" -ForegroundColor Green
+Write-Host "  Running: $InstanceType in $($subnet.AvailabilityZone), public IP $($eip.PublicIp)" -ForegroundColor Green
 
 # ---------------------------------------------------------------- 6. Backups
 Step 'Backups'
