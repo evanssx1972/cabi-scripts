@@ -1,0 +1,204 @@
+**********************
+PowerShell transcript start
+Start time: 20261216191619
+Username: CABI_UK\SEvans
+RunAs User: CABI_UK\SEvans
+Configuration Name: 
+Machine: HQ-GTXVFB3-L (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll
+Process ID: 6516
+PSVersion: 7.6.9
+PSEdition: Core
+GitCommitId: 7.6.9
+OS: Microsoft Windows 10.0.26300
+Platform: Win32NT
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1, 6.0, 7.0
+PSRemotingProtocolVersion: 2.4
+SerializationVersion: 1.1.0.1
+WSManStackVersion: 3.0
+**********************
+
+==================== HQ-HV1-01 ====================
+EXPORTER : Running  version 0.32.2.1000
+  cmdline: "C:\Program Files\windows_exporter\windows_exporter.exe" --config.file="C:\Program Files\windows_exporter\config.yaml"      --collector.service.include=(?i)^(Netlogon|W32Time|WinRM|EventLog|Dnscache|LanmanServer|LanmanWorkstation|MpsSvc|NTDS|DNS|DFSR|Kdc|IsmServ|MSSQLSERVER|MSSQL\$.*|SQLSERVERAGENT|SQLAgent\$.*|W3SVC|WAS|IISADMIN|Spooler|VeeamBackupSvc|VeeamTransportSvc|ds_agent|TMBMServer|Heimdal.*|FA_Scheduler|FCT.*|ADConnectorSvc|ADSync|Ciphr.AD.Connector|CompleteFTP|DHCPServer|DreamLicenceServer|MSExchangeIS|MSSQL\$FCEMS|MSSQL\$SQL2016|MSSQLSERVER|OpdgUpdaterService|osqueryd|PBIEgwService|Process.Scheduler.Service|ProcessService|PROPHIX.Workflow.Service|RapidRecoveryAgent|RapidRecoveryCore|RapidRecoveryMongod|RebexBuruSftp|RebexBuruSftpWA|SQLAgent\$SQL2016|SQLSERVERAGENT|TScPubRPC|Tssdis|VeeamBackupSvc|VeeamBrokerSvc|VeeamCatalogSvc|VeeamEnterpriseManagerSvc|VeeamMountSvc|VeeamRESTSvc|VeeamWebSvc|vmcompute|vmms|WazuhSvc)$
+  config (C:\Program Files\windows_exporter\config.yaml):
+  hyperv series exposed : 0
+  textfile folder exists: True
+OS       : Microsoft Windows Server 2025 Standard
+SERVICES : clussvc=Running, VeeamDeploySvc=Running, VeeamGuestInteraction=Running, VeeamHvIntegrationSvc=Running, VeeamTransportSvc=Running, vmms=Running
+VMS      : 11 total, 8 running
+
+Name             State Status                         Heartbeat ReplicationState ReplicationHealth ReplicationMode   GB
+----             ----- ------                         --------- ---------------- ----------------- ---------------   --
+HQ-BI01-VM     Running Operating normally OkApplicationsUnknown         Disabled     NotApplicable            None 62.5
+HQ-BMS1        Running Operating normally OkApplicationsUnknown         Disabled     NotApplicable            None 23.4
+HQ-RDG-AZURE-1     Off Operating normally                               Disabled     NotApplicable            None    0
+HQ-SVR25-HV1   Running Operating normally OkApplicationsUnknown         Disabled     NotApplicable            None 15.6
+HQ-WIN11-1         Off Operating normally                               Disabled     NotApplicable            None    0
+HQ-WIN11-2     Running Operating normally OkApplicationsUnknown         Disabled     NotApplicable            None 48.8
+HQ-WIN11-3     Running Operating normally OkApplicationsUnknown         Disabled     NotApplicable            None  7.8
+HQ-WIN11-SSD   Running Operating normally OkApplicationsUnknown         Disabled     NotApplicable            None  125
+HQ-WIN-TEST01      Off Operating normally                               Disabled     NotApplicable            None    0
+HQ-ZABBIX      Running Operating normally             NoContact         Disabled     NotApplicable            None 11.7
+UK-SQL1        Running Operating normally OkApplicationsUnknown         Disabled     NotApplicable            None 31.2
+CHECKPOINTS: 0
+
+HYPER-V REPLICA: 0 VM(s)
+
+Get-VMReplicationServer: Hyper-V encountered an error trying to access an object on computer 'HQ-HV1-01' because the object was not found. The object might have been deleted, or you might not have permission to perform the task. Verify that the Virtual Machine Management service on the computer is running. If the service is running, try to perform the task again by using Run as Administrator.
+Get-VMReplicationServer: Hyper-V encountered an error trying to access an object on computer 'HQ-HV1-01' because the object was not found. The object might have been deleted, or you might not have permission to perform the task. Verify that the Virtual Machine Management service on the computer is running. If the service is running, try to perform the task again by using Run as Administrator.
+  replica server enabled:   auth:
+VEEAM-STYLE *_replica VMs: 0
+
+==================== HQ-HV1-02 ====================
+EXPORTER : Running  version 0.32.2.1000
+  cmdline: "C:\Program Files\windows_exporter\windows_exporter.exe" --config.file="C:\Program Files\windows_exporter\config.yaml"      --collector.service.include=(?i)^(Netlogon|W32Time|WinRM|EventLog|Dnscache|LanmanServer|LanmanWorkstation|MpsSvc|NTDS|DNS|DFSR|Kdc|IsmServ|MSSQLSERVER|MSSQL\$.*|SQLSERVERAGENT|SQLAgent\$.*|W3SVC|WAS|IISADMIN|Spooler|VeeamBackupSvc|VeeamTransportSvc|ds_agent|TMBMServer|Heimdal.*|FA_Scheduler|FCT.*|ADConnectorSvc|ADSync|Ciphr.AD.Connector|CompleteFTP|DHCPServer|DreamLicenceServer|MSExchangeIS|MSSQL\$FCEMS|MSSQL\$SQL2016|OpdgUpdaterService|osqueryd|PBIEgwService|Process.Scheduler.Service|ProcessService|PROPHIX.Workflow.Service|RapidRecoveryAgent|RapidRecoveryCore|RapidRecoveryMongod|RebexBuruSftp|RebexBuruSftpWA|SQLAgent\$SQL2016|TScPubRPC|Tssdis|VeeamBrokerSvc|VeeamCatalogSvc|VeeamEnterpriseManagerSvc|VeeamMountSvc|VeeamRESTSvc|VeeamWebSvc|vmcompute|vmms|WazuhSvc)$
+  config (C:\Program Files\windows_exporter\config.yaml):
+  hyperv series exposed : 0
+  textfile folder exists: True
+OS       : Microsoft Windows Server 2025 Datacenter
+SERVICES : clussvc=Running, VeeamDeploySvc=Running, VeeamGuestInteraction=Running, VeeamHvIntegrationSvc=Running, VeeamTransportSvc=Running, vmms=Running
+VMS      : 2 total, 0 running
+
+Name       State Status             Heartbeat ReplicationState ReplicationHealth ReplicationMode GB
+----       ----- ------             --------- ---------------- ----------------- --------------- --
+dataprep01   Off Operating normally                   Disabled     NotApplicable            None  0
+HQ-FIN-01    Off Operating normally                   Disabled     NotApplicable            None  0
+CHECKPOINTS: 0
+
+HYPER-V REPLICA: 0 VM(s)
+
+Get-VMReplicationServer: Hyper-V encountered an error trying to access an object on computer 'HQ-HV1-02' because the object was not found. The object might have been deleted, or you might not have permission to perform the task. Verify that the Virtual Machine Management service on the computer is running. If the service is running, try to perform the task again by using Run as Administrator.
+Get-VMReplicationServer: Hyper-V encountered an error trying to access an object on computer 'HQ-HV1-02' because the object was not found. The object might have been deleted, or you might not have permission to perform the task. Verify that the Virtual Machine Management service on the computer is running. If the service is running, try to perform the task again by using Run as Administrator.
+  replica server enabled:   auth:
+VEEAM-STYLE *_replica VMs: 0
+
+==================== AS-HV001 ====================
+EXPORTER : Running  version 0.32.2.1000
+  cmdline: "C:\Program Files\windows_exporter\windows_exporter.exe" --config.file="C:\Program Files\windows_exporter\config.yaml" --collectors.enabled cpu,logical_disk,memory,net,os,physical_disk,service,system,textfile,update   --collector.textfile.directories="C:\Program Files\windows_exporter\textfile_inputs" --collector.service.include=(?i)^(Netlogon|W32Time|WinRM|EventLog|Dnscache|LanmanServer|LanmanWorkstation|MpsSvc|NTDS|DNS|DFSR|Kdc|IsmServ|MSSQLSERVER|MSSQL\$.*|SQLSERVERAGENT|SQLAgent\$.*|W3SVC|WAS|IISADMIN|Spooler|VeeamBackupSvc|VeeamTransportSvc|ds_agent|TMBMServer|Heimdal.*|FA_Scheduler|FCT.*|ADConnectorSvc|ADSync|Ciphr.AD.Connector|CompleteFTP|DHCPServer|DreamLicenceServer|MSExchangeIS|MSSQL\$FCEMS|MSSQL\$SQL2016|OpdgUpdaterService|osqueryd|PBIEgwService|Process.Scheduler.Service|ProcessService|PROPHIX.Workflow.Service|RapidRecoveryAgent|RapidRecoveryCore|RapidRecoveryMongod|RebexBuruSftp|RebexBuruSftpWA|SQLAgent\$SQL2016|TScPubRPC|Tssdis|VeeamBrokerSvc|VeeamCatalogSvc|VeeamEnterpriseManagerSvc|VeeamMountSvc|VeeamRESTSvc|VeeamWebSvc|vmcompute|vmms|WazuhSvc)$ --collector.update.scrape-interval=6h
+  config (C:\Program Files\windows_exporter\config.yaml):
+  hyperv series exposed : 0
+  textfile folder exists: True
+OS       : Microsoft Windows Server 2025 Standard
+SERVICES : VeeamDeploySvc=Running, VeeamGuestInteraction=Running, VeeamHvIntegrationSvc=Running, VeeamTransportSvc=Running, vmms=Running
+VMS      : 3 total, 2 running
+
+Name       State Status             Heartbeat             ReplicationState ReplicationHealth ReplicationMode   GB
+----       ----- ------             ---------             ---------------- ----------------- ---------------   --
+AS-DARCA     Off Operating normally                            Replicating            Normal         Replica    0
+AS-DC003 Running Operating normally OkApplicationsUnknown      Replicating            Normal         Primary  5.2
+AS-PRINT Running Operating normally OkApplicationsUnknown      Replicating            Normal         Primary 28.3
+CHECKPOINTS: 0
+
+HYPER-V REPLICA: 3 VM(s)
+
+VMName      Mode       State Health PrimaryServer     ReplicaServer     LastReplicationTime FrequencySec
+------      ----       ----- ------ -------------     -------------     ------------------- ------------
+AS-DARCA Replica Replicating Normal AS-HV002.cabi.org AS-HV001.cabi.org 16/12/2026 19:01:44          900
+AS-DC003 Primary Replicating Normal AS-HV001.cabi.org AS-HV002.cabi.org 16/12/2026 19:11:50          300
+AS-PRINT Primary Replicating Normal AS-HV001.cabi.org AS-HV002.cabi.org 16/12/2026 19:16:34          300
+  replica server enabled: True  auth: Kerberos
+VEEAM-STYLE *_replica VMs: 0
+
+==================== AS-HV002 ====================
+EXPORTER : Running  version 0.32.2.1000
+  cmdline: "C:\Program Files\windows_exporter\windows_exporter.exe" --config.file="C:\Program Files\windows_exporter\config.yaml" --collectors.enabled cpu,logical_disk,memory,net,os,physical_disk,service,system,textfile,update   --collector.textfile.directories="C:\Program Files\windows_exporter\textfile_inputs" --collector.service.include=(?i)^(Netlogon|W32Time|WinRM|EventLog|Dnscache|LanmanServer|LanmanWorkstation|MpsSvc|NTDS|DNS|DFSR|Kdc|IsmServ|MSSQLSERVER|MSSQL\$.*|SQLSERVERAGENT|SQLAgent\$.*|W3SVC|WAS|IISADMIN|Spooler|VeeamBackupSvc|VeeamTransportSvc|ds_agent|TMBMServer|Heimdal.*|FA_Scheduler|FCT.*|ADConnectorSvc|ADSync|Ciphr.AD.Connector|CompleteFTP|DHCPServer|DreamLicenceServer|MSExchangeIS|MSSQL\$FCEMS|MSSQL\$SQL2016|OpdgUpdaterService|osqueryd|PBIEgwService|Process.Scheduler.Service|ProcessService|PROPHIX.Workflow.Service|RapidRecoveryAgent|RapidRecoveryCore|RapidRecoveryMongod|RebexBuruSftp|RebexBuruSftpWA|SQLAgent\$SQL2016|TScPubRPC|Tssdis|VeeamBrokerSvc|VeeamCatalogSvc|VeeamEnterpriseManagerSvc|VeeamMountSvc|VeeamRESTSvc|VeeamWebSvc|vmcompute|vmms|WazuhSvc)$ --collector.update.scrape-interval=6h
+  config (C:\Program Files\windows_exporter\config.yaml):
+  hyperv series exposed : 0
+  textfile folder exists: True
+OS       : Microsoft Windows Server 2025 Standard
+SERVICES : VeeamDeploySvc=Running, VeeamExplorersRecoverySvc=Running, VeeamGuestInteraction=Running, VeeamHvIntegrationSvc=Running, VeeamMountSvc=Running, VeeamNFSSvc=Running, VeeamThreatHunterSvc=Running, VeeamTransportSvc=Running, vmms=Running
+VMS      : 3 total, 1 running
+
+Name       State Status                                Heartbeat ReplicationState ReplicationHealth ReplicationMode   GB
+----       ----- ------                                --------- ---------------- ----------------- ---------------   --
+AS-DARCA Running In service                OkApplicationsUnknown      Replicating            Normal         Primary 15.6
+AS-DC003     Off Modifying virtual machine                            Replicating            Normal         Replica    0
+AS-PRINT     Off Operating normally                                   Replicating            Normal         Replica    0
+CHECKPOINTS: 0
+
+HYPER-V REPLICA: 3 VM(s)
+
+VMName      Mode       State Health PrimaryServer     ReplicaServer     LastReplicationTime FrequencySec
+------      ----       ----- ------ -------------     -------------     ------------------- ------------
+AS-DARCA Primary Replicating Normal AS-HV002.cabi.org AS-HV001.cabi.org 16/12/2026 11:01:44          900
+AS-DC003 Replica Replicating Normal AS-HV001.cabi.org AS-HV002.cabi.org 16/12/2026 11:16:50          300
+AS-PRINT Replica Replicating Normal AS-HV001.cabi.org AS-HV002.cabi.org 16/12/2026 11:16:34          300
+  replica server enabled: True  auth: Kerberos
+VEEAM-STYLE *_replica VMs: 0
+
+==================== HQ CLUSTER ====================
+CLUSTER : HVCluster
+
+Name      State NodeWeight DynamicWeight
+----      ----- ---------- -------------
+HQ-HV1-01    Up          1             1
+HQ-HV1-02    Up          1             1
+
+
+Cluster        : HVCluster
+QuorumResource : Cluster Disk 2
+QuorumType     : Majority
+CSVs:
+
+Name            State Owner     SizeGB FreePct Redirected
+----            ----- -----     ------ ------- ----------
+Cluster Disk 1 Online HQ-HV1-01   5120    37.7      False
+GROUPS / RESOURCES NOT ONLINE:
+
+Name                State OwnerNode
+----                ----- ---------
+Available Storage Offline HQ-HV1-01
+HQ-WIN11-1        Offline HQ-HV1-01
+HQ-WIN-TEST01     Offline HQ-HV1-01
+
+Name                            State ResourceType    OwnerGroup   
+----                            ----- ------------    ----------   
+Virtual Machine HQ-WIN11-1    Offline Virtual Machine HQ-WIN11-1   
+Virtual Machine HQ-WIN-TEST01 Offline Virtual Machine HQ-WIN-TEST01
+CLUSTER NETWORKS:
+
+Name              State             Role
+----              -----             ----
+Cluster Network 1    Up          Cluster
+Cluster Network 2    Up ClusterAndClient
+Cluster Network 3    Up             None
+Cluster Network 4    Up             None
+CLUSTER ERRORS/WARNINGS last 24h (top 10):
+
+TimeCreated           Id LevelDisplayName Msg                                                                                                                                                                               
+-----------           -- ---------------- ---                                                                                                                                                                               
+16/12/2026 19:15:43 1130 Error            Cluster network 'Cluster Network 1' is down. None of the available nodes can communicate using this network. Run the Validate a Configuration wizard to check your network        
+                                          configuration. If the condition persists, check for hardware or software errors related to the network adapter. Also check for failures in any other network components to which  
+                                          the node is connected such as hubs, switches, or bridges.                                                                                                                         
+16/12/2026 19:12:43 1130 Error            Cluster network 'Cluster Network 1' is down. None of the available nodes can communicate using this network. Run the Validate a Configuration wizard to check your network        
+                                          configuration. If the condition persists, check for hardware or software errors related to the network adapter. Also check for failures in any other network components to which  
+                                          the node is connected such as hubs, switches, or bridges.                                                                                                                         
+16/12/2026 19:09:41 1130 Error            Cluster network 'Cluster Network 1' is down. None of the available nodes can communicate using this network. Run the Validate a Configuration wizard to check your network        
+                                          configuration. If the condition persists, check for hardware or software errors related to the network adapter. Also check for failures in any other network components to which  
+                                          the node is connected such as hubs, switches, or bridges.                                                                                                                         
+16/12/2026 19:06:41 1130 Error            Cluster network 'Cluster Network 1' is down. None of the available nodes can communicate using this network. Run the Validate a Configuration wizard to check your network        
+                                          configuration. If the condition persists, check for hardware or software errors related to the network adapter. Also check for failures in any other network components to which  
+                                          the node is connected such as hubs, switches, or bridges.                                                                                                                         
+16/12/2026 19:03:39 1130 Error            Cluster network 'Cluster Network 1' is down. None of the available nodes can communicate using this network. Run the Validate a Configuration wizard to check your network        
+                                          configuration. If the condition persists, check for hardware or software errors related to the network adapter. Also check for failures in any other network components to which  
+                                          the node is connected such as hubs, switches, or bridges.                                                                                                                         
+16/12/2026 19:00:40 1130 Error            Cluster network 'Cluster Network 1' is down. None of the available nodes can communicate using this network. Run the Validate a Configuration wizard to check your network        
+                                          configuration. If the condition persists, check for hardware or software errors related to the network adapter. Also check for failures in any other network components to which  
+                                          the node is connected such as hubs, switches, or bridges.                                                                                                                         
+16/12/2026 18:57:38 1130 Error            Cluster network 'Cluster Network 1' is down. None of the available nodes can communicate using this network. Run the Validate a Configuration wizard to check your network        
+                                          configuration. If the condition persists, check for hardware or software errors related to the network adapter. Also check for failures in any other network components to which  
+                                          the node is connected such as hubs, switches, or bridges.                                                                                                                         
+16/12/2026 18:54:38 1130 Error            Cluster network 'Cluster Network 1' is down. None of the available nodes can communicate using this network. Run the Validate a Configuration wizard to check your network        
+                                          configuration. If the condition persists, check for hardware or software errors related to the network adapter. Also check for failures in any other network components to which  
+                                          the node is connected such as hubs, switches, or bridges.                                                                                                                         
+16/12/2026 18:51:36 1130 Error            Cluster network 'Cluster Network 1' is down. None of the available nodes can communicate using this network. Run the Validate a Configuration wizard to check your network        
+                                          configuration. If the condition persists, check for hardware or software errors related to the network adapter. Also check for failures in any other network components to which  
+                                          the node is connected such as hubs, switches, or bridges.                                                                                                                         
+16/12/2026 18:48:37 1130 Error            Cluster network 'Cluster Network 1' is down. None of the available nodes can communicate using this network. Run the Validate a Configuration wizard to check your network        
+                                          configuration. If the condition persists, check for hardware or software errors related to the network adapter. Also check for failures in any other network components to which  
+                                          the node is connected such as hubs, switches, or bridges.
+**********************
+PowerShell transcript end
+End time: 20261216191708
+**********************

@@ -1,0 +1,145 @@
+# Hyper-V (HQ cluster HQ-HV1-01/02 "HVCluster", Silwood standalone AS-HV001/002 with Hyper-V Replica)
+# From cabi-hyperv-textfile.ps1 (task "CABI Hyper-V textfile", every 5 min). kubectl apply -f hyperv-alerts.yaml
+# Stopped vmms / clussvc / vmcompute services are covered by the existing "critical service stopped" Windows alert.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-hyperv
+  namespace: monitoring
+  labels:
+    release: prom-stack
+spec:
+  groups:
+  - name: cabi.hyperv
+    rules:
+    # ---------------- cluster
+    - alert: HyperVClusterNodeDown
+      expr: max by (cluster, node, state) (cabi_hyperv_cluster_node_up) == 0
+      for: 5m
+      labels: {severity: critical, team: infrastructure}
+      annotations:
+        summary: "Hyper-V cluster {{ $labels.cluster }}: node {{ $labels.node }} is {{ $labels.state }}"
+        description: "The cluster has no spare node - one more failure stops the VMs. Failover Cluster Manager > Nodes. Paused = drained for maintenance (resume it when done)."
+    - alert: HyperVClusterNodeRemoved
+      expr: sum by (cluster, node) (cabi_hyperv_cluster_events_15m{id="1135"}) > 0
+      labels: {severity: critical, team: infrastructure}
+      annotations:
+        summary: "Hyper-V cluster {{ $labels.cluster }} removed a node from membership (event 1135, seen on {{ $labels.node }})"
+        description: "A node lost contact with the cluster and its VMs were restarted elsewhere. Check the cluster networks and the node's System log."
+    - alert: HyperVCSVNotOnline
+      expr: max by (cluster, csv, state) (cabi_hyperv_csv_online) == 0
+      for: 5m
+      labels: {severity: critical, team: infrastructure}
+      annotations:
+        summary: "Cluster Shared Volume {{ $labels.csv }} on {{ $labels.cluster }} is {{ $labels.state }}"
+        description: "VMs stored on this CSV will stop or pause. Check the iSCSI paths to the SAN and Failover Cluster Manager > Storage > Disks."
+    - alert: HyperVCSVRedirectedAccess
+      expr: max by (cluster, csv) (cabi_hyperv_csv_redirected) == 1
+      for: 15m
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "CSV {{ $labels.csv }} on {{ $labels.cluster }} is in redirected I/O mode"
+        description: "One node has lost its direct path to the storage and sends disk I/O over the cluster network - slow. Check that node's iSCSI sessions and MPIO."
+    - alert: HyperVCSVLowSpace
+      expr: max by (cluster, csv) (cabi_hyperv_csv_free_bytes / cabi_hyperv_csv_size_bytes) * 100 < 15
+      for: 30m
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "CSV {{ $labels.csv }} on {{ $labels.cluster }} has {{ $value | printf \"%.1f\" }}% free"
+        description: "If a CSV fills, VMs with dynamic disks or checkpoints pause. Remove old checkpoints, move a VM's storage or grow the volume."
+    - alert: HyperVCSVCriticalSpace
+      expr: max by (cluster, csv) (cabi_hyperv_csv_free_bytes / cabi_hyperv_csv_size_bytes) * 100 < 7
+      for: 10m
+      labels: {severity: critical, team: infrastructure}
+      annotations:
+        summary: "CSV {{ $labels.csv }} on {{ $labels.cluster }} is almost full ({{ $value | printf \"%.1f\" }}% free)"
+        description: "VMs will pause when it fills. Act now."
+    - alert: HyperVClusterNetworkDown
+      expr: max by (cluster, network, role, subnet) (cabi_hyperv_cluster_network_up) == 0
+      for: 10m
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "Cluster network {{ $labels.network }} ({{ $labels.subnet }}, role {{ $labels.role }}) on {{ $labels.cluster }} is down"
+        description: "Get-ClusterNetworkInterface shows which node and adapter. A down heartbeat network removes cluster redundancy."
+    - alert: HyperVClusterNetworkFlapping
+      expr: sum by (cluster, node) (cabi_hyperv_cluster_events_15m{id=~"1126|1127|1129|1130"}) > 0
+      for: 30m
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "Cluster network keeps going down/up on {{ $labels.cluster }} (seen on {{ $labels.node }})"
+        description: "FailoverClustering events 1126/1127/1129/1130 for 30 minutes. NOC > Hyper-V > 'Cluster events' shows which network. Check the NIC, cable and switch port, and run Test-Cluster -Include Network."
+    - alert: HyperVClusterResourceFailed
+      expr: max by (cluster, resource, type, group) (cabi_hyperv_cluster_resource_problem{state="Failed"}) == 1
+      for: 5m
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "Cluster resource {{ $labels.resource }} ({{ $labels.type }}) on {{ $labels.cluster }} has FAILED"
+        description: "In group {{ $labels.group }}. Failover Cluster Manager > Roles, then the resource's critical events."
+    - alert: HyperVQuorumWitnessOffline
+      expr: max by (cluster, witness) (cabi_hyperv_cluster_witness_online) == 0
+      for: 10m
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "Quorum witness {{ $labels.witness }} on {{ $labels.cluster }} is not online"
+        description: "With two nodes and no witness, losing either node takes the whole cluster down."
+    - alert: HyperVRunningVMNotClustered
+      expr: (max by (host, vm) (cabi_hyperv_vm_clustered) == 0) * on (host, vm) (max by (host, vm) (cabi_hyperv_vm_running) == 1) * on (host) group_left max by (host) (cabi_hyperv_host_info{role="cluster node"})
+      for: 1d
+      labels: {severity: info, team: infrastructure}
+      annotations:
+        summary: "VM {{ $labels.vm }} runs on cluster node {{ $labels.host }} but is not a clustered role"
+        description: "It will not fail over if {{ $labels.host }} goes down. Failover Cluster Manager > Roles > Configure Role > Virtual Machine (its files must be on the CSV)."
+    # ---------------- replication (Hyper-V Replica)
+    - alert: HyperVReplicationCritical
+      expr: min by (host, vm, mode, partner, state) (cabi_hyperv_replication_health) == 0
+      for: 15m
+      labels: {severity: critical, team: infrastructure}
+      annotations:
+        summary: "Hyper-V Replica for {{ $labels.vm }} is CRITICAL on {{ $labels.host }} ({{ $labels.mode }}, state {{ $labels.state }})"
+        description: "Replication to/from {{ $labels.partner }} has stopped. Hyper-V Manager > VM > Replication > View Replication Health. Often fixed by Resume-VMReplication {{ $labels.vm }}; if that fails a resync is needed."
+    - alert: HyperVReplicationNotHealthy
+      expr: min by (host, vm, mode, partner) (cabi_hyperv_replication_ok) == 0
+      for: 45m
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "Hyper-V Replica for {{ $labels.vm }} on {{ $labels.host }} is not Normal/Replicating ({{ $labels.mode }})"
+        description: "Warning health or suspended / resync needed for 45 minutes. Measure-VMReplication -VMName {{ $labels.vm }} on {{ $labels.host }}."
+    - alert: HyperVReplicationLagging
+      # Uses the freshest of the two hosts' views per VM (2026-12-16: AS-HV002 reported times 8 h behind AS-HV001 for the same replication)
+      expr: |
+        (time() - max by (vm) (cabi_hyperv_replication_last_timestamp))
+          > clamp_min(4 * max by (vm) (cabi_hyperv_replication_frequency_seconds), 1800)
+      for: 15m
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "Hyper-V Replica: {{ $labels.vm }} last replicated {{ $value | humanizeDuration }} ago"
+        description: "More than 4 replication cycles missed. If its primary host failed now, the replica copy would be this far behind. Check the link between the hosts and free space on the replica host."
+    # ---------------- checkpoints and VMs
+    - alert: HyperVCheckpointOld
+      expr: (time() - min by (host, vm, name, type) (cabi_hyperv_vm_checkpoint_oldest_timestamp)) > 7 * 86400
+      for: 1h
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "VM {{ $labels.vm }} on {{ $labels.host }} has a checkpoint {{ $value | humanizeDuration }} old ({{ $labels.name }})"
+        description: "Old checkpoints grow the .avhdx chain, slow the VM and fill the volume. Delete it in Hyper-V Manager when no longer needed (it merges online)."
+    - alert: HyperVOrphanedDifferencingDisk
+      expr: max by (host, vm) (cabi_hyperv_vm_orphan_avhdx) > 0
+      for: 2h
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "VM {{ $labels.vm }} on {{ $labels.host }} runs on a .avhdx disk with no checkpoint"
+        description: "A checkpoint merge did not finish - usually after a failed Veeam backup. Check the last backup job, then Get-VMHardDiskDrive {{ $labels.vm }} on {{ $labels.host }}."
+    - alert: HyperVVMHeartbeatLost
+      expr: max by (host, vm, status) (cabi_hyperv_vm_heartbeat) == 0
+      for: 10m
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "VM {{ $labels.vm }} on {{ $labels.host }} is running but its heartbeat is {{ $labels.status }}"
+        description: "The guest OS has hung or blue-screened. Open the VM console in Hyper-V Manager."
+    - alert: HyperVMonitoringStale
+      expr: time() - max by (host) (cabi_hyperv_last_run_timestamp) > 1800 or max by (host) (cabi_hyperv_up) == 0
+      for: 15m
+      labels: {severity: warning, team: infrastructure}
+      annotations:
+        summary: "Hyper-V check script not reporting from {{ $labels.host }}"
+        description: "Scheduled task 'CABI Hyper-V textfile' on {{ $labels.host }} - run it by hand with -Print to see the error."
