@@ -1,0 +1,62 @@
+Security defaults enabled: False
+
+== Licences (enabled) ==
+
+Sku                             Enabled Used EntraP1 EntraP2
+---                             ------- ---- ------- -------
+Microsoft_Intune_Plan_2              15   15   False   False
+STREAM                          1000000    2   False   False
+PBI_PREMIUM_PER_USER_FACULTY          1    1   False   False
+ENTERPRISEPREMIUM_FACULTY             4    4   False   False
+FLOW_PER_USER                         1    1   False   False
+POWER_BI_PRO                          2    2   False   False
+SPZA_IW                           10000    0   False   False
+INTUNE_EDU                            4    1   False   False
+ENTERPRISEPACKPLUS_FACULTY          538  504   False   False
+PROJECT_PLAN1_FACULTY                 2    2   False   False
+AAD_PREMIUM_P2_FACULTY                3    3    True    True
+WINDOWS_STORE                   1000000    0   False   False
+STANDARDWOFFPACK_STUDENT           5000   15   False   False
+POWER_BI_PRO_FACULTY                  4    4   False   False
+FLOW_FREE                         10000  398   False   False
+M365_TEAMS_PREMIUM_EDU              521  477   False   False
+CCIBOTS_PRIVPREV_VIRAL            10000    6   False   False
+FORMS_PRO                       1000000    0   False   False
+MICROSOFT_365_COPILOT_DEPT            1    1   False   False
+POWERAPPS_VIRAL                   10000   25   False   False
+Microsoft_365_Copilot_EDU            15   15   False   False
+NONPROFIT_PORTAL                     25    1   False   False
+POWER_BI_STANDARD               1000000  917   False   False
+VISIOCLIENT_STUDENT                   6    4   False   False
+PROJECTPROFESSIONAL_FACULTY           7    7   False   False
+Power_Pages_vTrial_for_Makers     10000    3   False   False
+SMB_APPS                            500   10   False   False
+PROJECTPROFESSIONAL                   3    3   False   False
+POWERAUTOMATE_ATTENDED_RPA            1    2   False   False
+STANDARDWOFFPACK_FACULTY           5001  408   False   False
+PHONESYSTEM_VIRTUALUSER_FACULTY     100   12   False   False
+Microsoft_Teams_Rooms_Pro_FAC        26   26    True   False
+RIGHTSMANAGEMENT_ADHOC            10000    5   False   False
+MCOEV_FACULTY                        48   47   False   False
+POWERAPPS_DEV                     10000   12   False   False
+
+
+== Authentication methods policy ==
+Fido2: enabled
+MicrosoftAuthenticator: enabled
+Sms: enabled
+TemporaryAccessPass: disabled
+SoftwareOath: enabled
+Voice: enabled
+Email: enabled
+X509Certificate: disabled
+VerifiableCredentials: disabled
+QRCodePin: disabled
+
+== Global Administrators (active) ==
+Steve Evans  s.evans@cabi.org  [user]
+Shawn Steele  s.steele@cabi.org  [user]
+Jamie Brown  j.brown@cabi.org  [user]
+365Cloud  365Cloud@cabi.org  [user]
+CABI Admin  cabiadmin@cabi.org  [user]
+Azure Sync  Helpdesk@CABI852.onmicrosoft.com  [user]

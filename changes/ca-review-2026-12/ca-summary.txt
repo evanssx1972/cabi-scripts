@@ -1,0 +1,233 @@
+
+Policy       : CA:11 Block TOR IP Addresses
+State        : enabled
+Modified     : 10/12/2024 14:15:30
+IncUsers     : Jamie Brown [user]
+IncRoles     : 
+ExcUsers     : 
+ExcRoles     : 
+Guests       : 
+Apps         : Office 365
+ExcApps      : 
+UserActions  : 
+Platforms    : 
+ClientApps   : all
+IncLoc       : 
+ExcLoc       : 
+SignInRisk   : 
+UserRisk     : 
+Grant        :  
+AuthStrength : 
+Session      : {"cloudAppSecurity":{"isEnabled":true,"cloudAppSecurityType":"mcasConfigured"},"signInFrequency":null,"applicationEnforcedRestrictions":null,"secureSignInSession":null,"disableResilienceDefaults":null,"persistentBrowser":null}
+
+Policy       : CA:12 Restrict Administrator Access to CABI Offices
+State        : enabled
+Modified     : 10/12/2024 14:18:58
+IncUsers     : 
+IncRoles     : Global Administrator
+ExcUsers     : 
+ExcRoles     : 
+Guests       : 
+Apps         : Microsoft Admin Portals
+ExcApps      : 
+UserActions  : 
+Platforms    : 
+ClientApps   : all
+IncLoc       : Blocked Countries For Admin Access
+ExcLoc       : Restrict Administrator Access
+SignInRisk   : 
+UserRisk     : 
+Grant        : block OR
+AuthStrength : 
+Session      : null
+
+Policy       : CA:13 Geolocation Block
+State        : enabled
+Modified     : 10/12/2024 14:19:30
+IncUsers     : All
+IncRoles     : 
+ExcUsers     : Jamie Brown [user]; Steve Evans [user]; Shawn Steele [user]
+ExcRoles     : 
+Guests       : 
+Apps         : All cloud apps
+ExcApps      : 
+UserActions  : 
+Platforms    : 
+ClientApps   : all
+IncLoc       : Blocked Countries
+ExcLoc       : 
+SignInRisk   : 
+UserRisk     : 
+Grant        : block OR
+AuthStrength : 
+Session      : null
+
+Policy       : CA:14 Require password change for high-risk users
+State        : enabledForReportingButNotEnforced
+Modified     : 10/12/2024 14:20:27
+IncUsers     : All
+IncRoles     : 
+ExcUsers     : Steve Evans [user]; Jamie Brown [user]
+ExcRoles     : 
+Guests       : 
+Apps         : All cloud apps
+ExcApps      : 
+UserActions  : 
+Platforms    : 
+ClientApps   : all
+IncLoc       : 
+ExcLoc       : 
+SignInRisk   : 
+UserRisk     : high
+Grant        : mfa,passwordChange AND
+AuthStrength : 
+Session      : null
+
+Policy       : CA:15 Require multifactor authentication for Azure management
+State        : enabledForReportingButNotEnforced
+Modified     : 10/12/2024 14:21:19
+IncUsers     : All
+IncRoles     : 
+ExcUsers     : Steve Evans [user]; Jamie Brown [user]
+ExcRoles     : 
+Guests       : 
+Apps         : Azure Resource Manager
+ExcApps      : 
+UserActions  : 
+Platforms    : 
+ClientApps   : all
+IncLoc       : 
+ExcLoc       : 
+SignInRisk   : 
+UserRisk     : 
+Grant        : mfa OR
+AuthStrength : 
+Session      : null
+
+Policy       : CA:16 Require multifactor authentication for risky sign-ins
+State        : enabledForReportingButNotEnforced
+Modified     : 10/12/2024 14:22:13
+IncUsers     : All
+IncRoles     : 
+ExcUsers     : Steve Evans [user]; Jamie Brown [user]
+ExcRoles     : 
+Guests       : 
+Apps         : All cloud apps
+ExcApps      : 
+UserActions  : 
+Platforms    : 
+ClientApps   : all
+IncLoc       : 
+ExcLoc       : 
+SignInRisk   : high,medium
+UserRisk     : 
+Grant        : mfa OR
+AuthStrength : 
+Session      : null
+
+Policy       : CA:17 Block High Risk Sign-ins 
+State        : enabledForReportingButNotEnforced
+Modified     : 
+IncUsers     : All
+IncRoles     : 
+ExcUsers     : Jamie Brown [user]; Steve Evans [user]; Azure Sync [user]
+ExcRoles     : 
+Guests       : 
+Apps         : All cloud apps
+ExcApps      : 
+UserActions  : 
+Platforms    : 
+ClientApps   : all
+IncLoc       : 
+ExcLoc       : 
+SignInRisk   : high
+UserRisk     : 
+Grant        : block OR
+AuthStrength : 
+Session      : {"cloudAppSecurity":null,"persistentBrowser":null,"signInFrequency":{"frequencyInterval":"everyTime","isEnabled":true,"value":null,"type":null,"authenticationType":"primaryAndSecondaryAuthentication"},"applicationEnforcedRestrictions":null,"secureSignInSession":null,"disableResilience
+               Defaults":null}
+
+Policy       : CA09: Block Legacy Authentication 
+State        : enabledForReportingButNotEnforced
+Modified     : 10/12/2024 14:11:54
+IncUsers     : All
+IncRoles     : 
+ExcUsers     : Azure Sync [user]; Steve Evans [user]; Jamie Brown [user]
+ExcRoles     : 
+Guests       : 
+Apps         : All cloud apps
+ExcApps      : 
+UserActions  : 
+Platforms    : 
+ClientApps   : exchangeActiveSync,other
+IncLoc       : 
+ExcLoc       : 
+SignInRisk   : 
+UserRisk     : 
+Grant        : block OR
+AuthStrength : 
+Session      : null
+
+Policy       : CA10: All Users Require MFA
+State        : enabledForReportingButNotEnforced
+Modified     : 10/12/2024 14:15:06
+IncUsers     : All
+IncRoles     : 
+ExcUsers     : Jamie Brown [user]
+ExcRoles     : 
+Guests       : 
+Apps         : All cloud apps
+ExcApps      : 
+UserActions  : 
+Platforms    : 
+ClientApps   : all
+IncLoc       : All locations
+ExcLoc       : All trusted locations
+SignInRisk   : 
+UserRisk     : 
+Grant        : mfa OR
+AuthStrength : 
+Session      : null
+
+Policy       : RDP to HQ Users
+State        : enabled
+Modified     : 
+IncUsers     : IT RDP Administrators 2FA Group [group]
+IncRoles     : 
+ExcUsers     : 
+ExcRoles     : 
+Guests       : 
+Apps         : RDP 2FA HQ-RDG-AZURE-1
+ExcApps      : 
+UserActions  : 
+Platforms    : 
+ClientApps   : all
+IncLoc       : 
+ExcLoc       : 
+SignInRisk   : 
+UserRisk     : 
+Grant        : mfa OR
+AuthStrength : 
+Session      : null
+
+Policy       : Require MFA for Maconomy
+State        : enabled
+Modified     : 30/07/2025 09:15:42
+IncUsers     : Maconomy - Require MFA [group]
+IncRoles     : 
+ExcUsers     : 
+ExcRoles     : 
+Guests       : 
+Apps         : Maconomy Server
+ExcApps      : 
+UserActions  : 
+Platforms    : 
+ClientApps   : all
+IncLoc       : All locations
+ExcLoc       : 
+SignInRisk   : 
+UserRisk     : 
+Grant        : mfa OR
+AuthStrength : 
+Session      : null
+
