@@ -6,12 +6,13 @@ Run on kubernetes-master-01 as its:
   python3 nessus-quickwins.py                       list scans, pick the VLAN 5 one, report
   python3 nessus-quickwins.py --scan "Exact name"   a different scan
   python3 nessus-quickwins.py --severity medium     include mediums too
+  python3 nessus-quickwins.py --exclude 'ubuntu|red hat|rhel|sql|[.]net'   leave out findings whose name / family match
 Writes ~/nessus-quickwins-<scan>-<date>.csv (one row per fix, with hosts) and ~/nessus-quickwins-<scan>-<date>-hosts.csv."""
 import base64, csv, json, os, re, ssl, subprocess, sys, time, urllib.request, xml.etree.ElementTree as ET
 from collections import defaultdict
 args = sys.argv[1:]
 def opt(n, d=None): return args[args.index(n) + 1] if n in args and args.index(n) + 1 < len(args) else d
-SCAN = opt('--scan'); MINSEV = {'critical': 4, 'high': 3, 'medium': 2}[opt('--severity', 'high')]
+SCAN = opt('--scan'); EXCL = re.compile(opt('--exclude'), re.I) if opt('--exclude') else None; MINSEV = {'critical': 4, 'high': 3, 'medium': 2}[opt('--severity', 'high')]
 def kj(*a):
     r = subprocess.run(['kubectl', '-n', 'monitoring', *a, '-o', 'json'], capture_output=True, text=True)
     if r.returncode: sys.exit(f"kubectl {' '.join(a)} failed: {r.stderr.strip()}")
@@ -74,16 +75,19 @@ def kind(name, fam, sol):
     if re.search(r'Ubuntu|Debian|Red Hat|RHEL|CentOS|Oracle Linux|Rocky|Alma|SUSE|Amazon Linux|Local Security Checks', fam, re.I): return 'Linux package update (apt / dnf)'
     if re.search(r'registry|EnableCertPaddingCheck|signing|cipher|SSL|TLS|protocol|Speculative|Spectre|Meltdown|configur|disable|Mitigation', t, re.I): return 'Configuration change'
     return 'Upgrade the application'
-fix = defaultdict(lambda: {'hosts': set(), 'cves': set()}); host_rows = []
+fix = defaultdict(lambda: {'hosts': set(), 'cves': set()}); host_rows = []; cred = {}
 for rh in root.iter('ReportHost'):
     props = {t.get('name'): (t.text or '') for t in rh.iter('tag')}
-    host = (props.get('host-fqdn') or props.get('netbios-name') or rh.get('name') or '').split('.')[0].lower() or rh.get('name')
+    host = (props.get('host-fqdn') or props.get('netbios-name') or props.get('hostname') or rh.get('name') or '').lower()
+    if not re.match(r'^\d+(\.\d+){3}$', host): host = host.split('.')[0]          # short names; IP-only hosts keep the full IP
+    cred[host] = (props.get('Credentialed_Scan', '').lower() == 'true', props.get('operating-system', '').split('\n')[0][:40])
     for it in rh.iter('ReportItem'):
         sev = int(it.get('severity', '0'))
         if sev < MINSEV: continue
         g = lambda t: (it.findtext(t) or '').strip()
         cves = {c.text.strip() for c in it.findall('cve') if c.text}
         name, fam, sol = it.get('pluginName', ''), it.get('pluginFamily', ''), g('solution')
+        if EXCL and EXCL.search(f'{name} {fam}'): continue
         k = fix[it.get('pluginID')]
         k.update(plugin=name, family=fam, solution=re.sub(r'\s+', ' ', sol)[:300], kind=kind(name, fam, sol), sev=max(k.get('sev', 0), sev),
                  exploit=k.get('exploit') or g('exploit_available').lower() == 'true', malware=k.get('malware') or g('exploited_by_malware').lower() == 'true',
@@ -101,6 +105,9 @@ with open(out, 'w', newline='') as fh:
 with open(out.replace('.csv', '-hosts.csv'), 'w', newline='') as fh:
     w = csv.writer(fh); w.writerow(['Host', 'IP', 'Severity', 'Finding', 'Fix type']); w.writerows(sorted(host_rows))
 allhosts = {r[0] for r in host_rows}
+noc = sorted(h for h, (c, o) in cred.items() if not c)
+print(f"\nHosts scanned: {len(cred)} - logged in (credentialed): {len(cred) - len(noc)}, NOT logged in: {len(noc)}")
+if noc: print('  Not logged in (patch checks missing - fix the scan credentials / firewall for these):\n    ' + '\n    '.join(f'{h}  {cred[h][1]}' for h in noc[:40]) + (f'\n    +{len(noc) - 40} more' if len(noc) > 40 else ''))
 print(f"\n{len(rows)} different critical/high findings on {len(allhosts)} hosts.\n\nBy fix type:")
 bt = defaultdict(lambda: [0, set()])
 for k in rows: bt[k['kind']][0] += 1; bt[k['kind']][1] |= k['hosts']

@@ -1,0 +1,13 @@
+cabidevsql01
+dataprep01
+devbuild01
+devdb01
+devweb05
+devweb06
+hq-bi01-vm
+sandboxservice
+stagingdb01
+stagingdb02
+stagingweb05
+stagingweb06
+uk-ftp1
