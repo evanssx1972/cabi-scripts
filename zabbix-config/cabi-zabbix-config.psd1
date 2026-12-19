@@ -187,6 +187,14 @@
         }
     )
 
+    # ---------------------------------------------------------------- Ping only
+    # Hosts matching any rule lose their SNMP templates and are monitored by ICMP Ping only.
+    # A rule matches when ALL of its filled keys match: Site (site tag), Groups (any of), Match (name regex).
+    PingOnlyRules = @(
+        @{ Site = @('KE'); Groups = @('CABI/Network/Switches', 'CABI/Network/Wireless', 'CABI/Hardware/iDRAC') }
+        # Meraki kit at every site could be: @{ Match = 'Meraki|_MS\d{3}|^AP-\d|-AP' }
+    )
+
     # --------------------------------------------------------------- Discovery
     SnmpDiscoveryMacro = '{$SNMP_COMMUNITY}'
     DiscoveryRules = @(

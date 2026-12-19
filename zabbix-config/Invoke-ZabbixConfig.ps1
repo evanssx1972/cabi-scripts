@@ -10,6 +10,8 @@
                  Always writes a CSV of what it decided - review it before applying.
       Templates  Creates/updates the CABI wrapper templates (stock template nested inside,
                  CABI threshold macros on top, extra service exclusions).
+      PingOnly   For hosts matching PingOnlyRules (e.g. Meraki kit, iDRACs at a site), unlinks and
+                 clears every '... by SNMP' template and makes sure ICMP Ping is linked.
       Swap       Moves hosts from the stock template to the wrapper: UNLINK AND CLEAR the
                  stock template (its history is deleted), then link the wrapper.
                  Never part of 'All' - name it explicitly. Use -Limit for batches.
@@ -28,18 +30,20 @@
     .\Invoke-ZabbixConfig.ps1 -ApiToken $t -Stage Groups, Classify
 
 .EXAMPLE
-    # Swap 5 Windows hosts onto the wrapper template, then the rest
+    # Swap one named host, then 5 more, then the rest
+    .\Invoke-ZabbixConfig.ps1 -Stage Swap -HostName HQ-APP001
     .\Invoke-ZabbixConfig.ps1 -ApiToken $t -Stage Templates, Swap -Limit 5
     .\Invoke-ZabbixConfig.ps1 -ApiToken $t -Stage Swap
 #>
 [CmdletBinding(SupportsShouldProcess)]
 param(
     [string]$ApiToken,                 # leave out to be prompted (hidden input)
-    [ValidateSet('All', 'Groups', 'Classify', 'Templates', 'Swap', 'Discovery', 'Dashboard')]
+    [ValidateSet('All', 'Groups', 'Classify', 'Templates', 'PingOnly', 'Swap', 'Discovery', 'Dashboard')]
     [string[]]$Stage = 'All',
     [string]$ConfigPath = (Join-Path $PSScriptRoot 'cabi-zabbix-config.psd1'),
     [string]$ZabbixUrl,
     [int]$Limit = 0,
+    [string[]]$HostName,               # Swap: only these hosts (technical names, wildcards allowed)
     [string]$ReportPath = (Join-Path $PWD "zabbix-classify-$(Get-Date -Format yyyyMMdd-HHmm).csv")
 )
 
@@ -53,8 +57,8 @@ if (-not $ApiToken -or $ApiToken -match '[<>]' -or $ApiToken.Trim().Length -lt 3
 }
 $ApiToken = $ApiToken.Trim()
 
-$order = 'Groups', 'Classify', 'Templates', 'Swap', 'Discovery', 'Dashboard'
-$wanted = if ($Stage -contains 'All') { @('Groups', 'Classify', 'Templates', 'Discovery', 'Dashboard') + @($Stage | Where-Object { $_ -eq 'Swap' }) } else { $Stage }
+$order = 'Groups', 'Classify', 'Templates', 'PingOnly', 'Swap', 'Discovery', 'Dashboard'
+$wanted = if ($Stage -contains 'All') { @('Groups', 'Classify', 'Templates', 'PingOnly', 'Discovery', 'Dashboard') + @($Stage | Where-Object { $_ -eq 'Swap' }) } else { $Stage }
 $run = $order | Where-Object { $wanted -contains $_ }
 
 # ======================================================================= helpers
@@ -306,6 +310,38 @@ if ($run -contains 'Templates') {
     }
 }
 
+# ======================================================================= PingOnly
+if ($run -contains 'PingOnly' -and $cfg.PingOnlyRules) {
+    Write-Stage 'PingOnly'
+    $icmpId = Get-TemplateId 'ICMP Ping'
+    if (-not $icmpId) { throw "Template 'ICMP Ping' not found." }
+    $all = Invoke-ZbxApi 'host.get' @{ output = @('hostid', 'host', 'name'); selectHostGroups = @('name'); selectTags = @('tag', 'value'); selectParentTemplates = @('templateid', 'host') }
+    $done = 0
+    foreach ($h in ($all | Sort-Object name)) {
+        $site = ($h.tags | Where-Object tag -eq 'site' | Select-Object -First 1).value
+        $groups = @($h.hostgroups | ForEach-Object { $_.name })
+        $match = $false
+        foreach ($r in $cfg.PingOnlyRules) {
+            $siteOk = (-not $r.Site) -or ($r.Site -contains $site)
+            $groupOk = (-not $r.Groups) -or @($groups | Where-Object { $r.Groups -contains $_ }).Count
+            $nameOk = (-not $r.Match) -or ($h.host -match $r.Match -or $h.name -match $r.Match)
+            if ($siteOk -and $groupOk -and $nameOk) { $match = $true; break }
+        }
+        if (-not $match) { continue }
+        $snmp = @($h.parentTemplates | Where-Object { $_.host -like '*by SNMP*' })
+        $needIcmp = $h.parentTemplates.templateid -notcontains $icmpId
+        if (-not $snmp -and -not $needIcmp) { continue }
+        $what = @(); if ($snmp) { $what += "unlink+clear $(($snmp.host) -join ', ')" }; if ($needIcmp) { $what += 'link ICMP Ping' }
+        if (-not (Should $h.name ($what -join '; '))) { continue }
+        try {
+            if ($snmp) { Invoke-ZbxApi 'host.update' @{ hostid = $h.hostid; templates_clear = @($snmp | ForEach-Object { @{ templateid = $_.templateid } }) } | Out-Null }
+            if ($needIcmp) { Invoke-ZbxApi 'host.massadd' @{ hosts = @(@{ hostid = $h.hostid }); templates = @(@{ templateid = $icmpId }) } | Out-Null }
+            Write-Host "  OK  $($h.name): $($what -join '; ')" -ForegroundColor Green; $done++
+        } catch { Write-Host "  FAIL $($h.name): $($_.Exception.Message)" -ForegroundColor Red }
+    }
+    if (-not $done -and -not $WhatIfPreference) { Write-Host '  Nothing to change.' -ForegroundColor DarkGray }
+}
+
 # ======================================================================= Swap
 if ($run -contains 'Swap') {
     Write-Stage 'Swap'
@@ -319,6 +355,7 @@ if ($run -contains 'Swap') {
         $hosts = @(Invoke-ZbxApi 'host.get' @{ templateids = @($baseId); output = @('hostid', 'host'); selectParentTemplates = @('templateid', 'host') } |
             Where-Object { $_.parentTemplates.templateid -contains $baseId } | Sort-Object host)
         Write-Host "  $($hosts.Count) hosts still on '$($w.Base)'"
+        if ($HostName) { $hosts = @($hosts | Where-Object { $cand = $_; $HostName | Where-Object { $cand.host -like $_ } }) }
         if ($Limit -gt 0) { $hosts = @($hosts | Select-Object -First $Limit) }
 
         foreach ($h in $hosts) {
