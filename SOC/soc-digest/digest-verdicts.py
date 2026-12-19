@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""SOC digest 2c and 2d: a clear verdict at the top of each section, so the SOC team can see at a glance if they need to act.
+  red    ACTION NEEDED - what to do, then the list
+  amber  NO URGENT ACTION - to-do this week (2d: apps with expired secrets)
+  green  NO ACTION NEEDED - one line saying why
+The per-tool / per-check tables are labelled "For information"; the Password right count is no longer red on its own
+(only sign-ins in the unusual list need action).
+Run on kubernetes-master-01 as its:
+  python3 digest-verdicts.py            dry run: diff, saves the new script to ~/admintools/soc-digest.sh
+  python3 digest-verdicts.py --apply    backup, update ConfigMap soc-digest-script
+Then test:  see the chat (DIGEST_TO=you).   Rollback: kubectl apply -f <backup printed>"""
+import difflib, json, os, subprocess, sys, time
+P = [('    | "<p style=\\"margin:4px 0;font-size:12px;color:#555\\"><b>\\($all)</b> sign-ins to the Azure Portal and the PowerShell / CLI tools in the last 24 hours: <b>\\($fail)</b> failed (blocked or wrong password), <b style=\\"color:\\(if ($au|length) > 0 then "#c0392b" else "#27ae60" end)\\">\\($au|length)</b> unusual. <a href=\\"\\($url)\\">Failed logins dashboard</a></p>",', '    | (if ($au|length) > 0 then "<div style=\\"background:#fdecea;border-left:5px solid #c0392b;padding:6px 10px;margin:4px 0\\"><b style=\\"color:#c0392b\\">ACTION NEEDED - \\($au|length) unusual sign-in(s) below.</b> Contact each person today by phone or Teams (not email). If it was not them: reset the password, revoke sessions (Revoke-MgUserSignInSession), check their MFA methods. If it was them: add them to the known list.</div>"\n       else "<div style=\\"background:#eafaf1;border-left:5px solid #27ae60;padding:6px 10px;margin:4px 0\\"><b style=\\"color:#27ae60\\">NO ACTION NEEDED.</b> \\($fail) of \\($all) attempts failed (blocked or wrong password) - that is password guessing being stopped. Everyone who got in is a known user in a usual place. <a href=\\"\\($url)\\">Failed logins dashboard</a></div>" end),'), ('       else "<p style=\\"color:#27ae60;margin:4px 0\\">No unusual sign-ins: everyone who got in is on the known list and in a usual country.</p>" end),', '       else empty end),\n      "<div style=\\"font-size:12px;color:#777;margin:8px 0 2px\\">For information - attempts per tool (no action needed for these numbers on their own)</div>",'), ('\\(td)\\(red(.pr))</td>', '\\(td)\\(.pr)</td>'), ('"<p style=\\"font-size:12px;margin:6px 0 2px\\"><b>Most targeted:</b> " + ([$tt | sort_by(-(.value[1]|tonumber))[] | "\\(.metric.user|esc) (\\(.value[1]|tonumber|floor))"] | join(" &middot; ")) + "</p>"', '"<p style=\\"font-size:12px;margin:6px 0 2px\\"><b>Most targeted:</b> " + ([$tt | sort_by(-(.value[1]|tonumber))[] | "\\(.metric.user|esc) (\\(.value[1]|tonumber|floor))"] | join(" &middot; ")) + " <span style=\\"color:#777\\">- failed attempts only; no action unless the same account is listed as unusual above.</span></p>"'), ('    | (if ($flags|length) > 0 then\n        "<div style=\\"margin:4px 0;font-weight:bold;color:#c0392b\\">Needs a look (\\($flags|length)) - check each is expected</div>",', '    | (if ($flags|length) > 0 then "<div style=\\"background:#fdecea;border-left:5px solid #c0392b;padding:6px 10px;margin:4px 0\\"><b style=\\"color:#c0392b\\">ACTION NEEDED - \\($flags|length) item(s) to check today.</b> For each line below: confirm with the person, or that it was planned work. If not: sign-ins - reset the password and revoke sessions; consent / app secret / Conditional Access / role change - undo it in Entra and find out who did it.</div>"\n       elif ($broken|length) > 0 then "<div style=\\"background:#fef5e7;border-left:5px solid #e67e22;padding:6px 10px;margin:4px 0\\"><b style=\\"color:#e67e22\\">NO URGENT ACTION.</b> To do this week: \\($broken|length) app(s) cannot sign in (expired or wrong secret) - ask the owner to renew the secret, or delete the app if it is no longer used. See the last line of the table.</div>"\n       else "<div style=\\"background:#eafaf1;border-left:5px solid #27ae60;padding:6px 10px;margin:4px 0\\"><b style=\\"color:#27ae60\\">NO ACTION NEEDED.</b> No unexpected device code or legacy sign-ins, no tokens used from new countries, no consents, app secrets, Conditional Access or admin role changes, no broken apps.</div>" end),\n      (if ($flags|length) > 0 then'), ('      else "<p style=\\"color:#27ae60;margin:4px 0\\">Nothing needs a look: no unexpected device code or legacy sign-ins, no tokens used from new countries, no consents, app secrets, Conditional Access or admin role changes.</p>" end),\n      "<table cellspacing=\\"0\\" style=\\"border-collapse:collapse;width:100%;font-size:12px;margin-top:6px\\"><tr style=\\"background:#f2f2f2;text-align:left\\">\\(th)Check (24h)</th>', '      else empty end),\n      "<div style=\\"font-size:12px;color:#777;margin:8px 0 2px\\">For information - all checks, last 24 hours (a red number is either in the list above or in the to-do line)</div>",\n      "<table cellspacing=\\"0\\" style=\\"border-collapse:collapse;width:100%;font-size:12px\\"><tr style=\\"background:#f2f2f2;text-align:left\\">\\(th)Check (24h)</th>')]
+def sh(*a, inp=None):
+    r = subprocess.run(a, input=inp, capture_output=True, text=True)
+    if r.returncode: sys.exit(f"{' '.join(a[:6])} failed: {r.stderr.strip()}")
+    return r.stdout
+D = os.path.expanduser("~/admintools"); os.makedirs(D, exist_ok=True)
+old = json.loads(sh("kubectl", "-n", "monitoring", "get", "configmap", "soc-digest-script", "-o", "json"))["data"]["soc-digest.sh"]; new = old; n = 0
+for o, w in P:
+    if w in new: continue
+    if o not in new: sys.exit("COULD NOT FIND:\n" + o[:200] + "\n- run add-signin-risks.py --apply first. Nothing changed.")
+    new = new.replace(o, w, 1); n += 1
+open(f"{D}/soc-digest.sh", "w").write(new)
+r = subprocess.run(["bash", "-n", f"{D}/soc-digest.sh"], capture_output=True, text=True)
+if r.returncode: sys.exit("syntax error - nothing changed:\n" + r.stderr)
+sys.stdout.writelines(difflib.unified_diff(old.splitlines(True), new.splitlines(True), "soc-digest.sh", "soc-digest.sh (new)", n=0))
+print(f"\n{n} change(s).")
+if "--apply" not in sys.argv: print(f"DRY RUN - nothing changed in the cluster. New script saved as {D}/soc-digest.sh"); sys.exit(0)
+if n == 0: print("Nothing to apply."); sys.exit(0)
+b = f"{D}/soc-digest-script-before-verdicts-{time.strftime('%Y%m%d-%H%M')}.yaml"
+open(b, "w").write(sh("kubectl", "-n", "monitoring", "get", "configmap", "soc-digest-script", "-o", "yaml"))
+y = sh("kubectl", "-n", "monitoring", "create", "configmap", "soc-digest-script", f"--from-file=soc-digest.sh={D}/soc-digest.sh", "--dry-run=client", "-o", "yaml")
+print(sh("kubectl", "apply", "-f", "-", inp=y).strip()); print(f"backup: {b}\nrollback: kubectl apply -f {b}")

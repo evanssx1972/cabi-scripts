@@ -1,0 +1,46 @@
+# Immediate emails for unusual sign-ins (added 19 Dec 2026). Data: failed-logins collector (job="logins"), every 15 minutes.
+# team=security -> security-email (s.evans, s.steele, j.brown, k.duffy) straight away. An event fires for 2 hours, then clears.
+# Names start Login*/Entra* so they land on the SOC Identity tab (alert_areas.py) and are listed once in SOC digest 2c/2d.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cabi-signin-risk-alerts
+  namespace: monitoring
+  labels: {release: prom-stack}
+spec:
+  groups:
+  - name: cabi.signin.risk
+    interval: 1m
+    rules:
+    - alert: LoginAdminToolUnusual
+      expr: max by (user, tool, result, country, ip, why) (login_admintool_unusual{job="logins"}) > time() - 7200
+      labels: {severity: critical, team: security}
+      annotations:
+        summary: "{{ $labels.user }} - {{ $labels.result }} on {{ $labels.tool }} from {{ $labels.country }} ({{ $labels.ip }})"
+        description: "Why: {{ $labels.why }}. Check with the person now (phone or Teams, not email). Not them: reset the password, revoke sessions (Revoke-MgUserSignInSession), check MFA methods. Them: add them to ADMINTOOL_KNOWN in login-metrics.py."
+    - alert: LoginRiskSignIn
+      expr: max by (kind, user, detail, country, ip) (login_ident_flag{job="logins",kind!~"MFA method changed.*"}) > time() - 7200
+      labels: {severity: critical, team: security}
+      annotations:
+        summary: "{{ $labels.kind }}: {{ $labels.user }}{{ if $labels.country }} from {{ $labels.country }}{{ end }}"
+        description: "{{ $labels.detail }}{{ if $labels.ip }} (IP {{ $labels.ip }}){{ end }}. Device code / legacy auth / token from a new country: confirm with the person, else reset password and revoke sessions. Consent, app secret, Conditional Access or admin role change: confirm it was planned, else undo it in Entra and check who did it."
+    - alert: LoginRiskMfaChange
+      expr: max by (kind, user, detail, ip) (login_ident_flag{job="logins",kind=~"MFA method changed.*"}) > time() - 7200
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "{{ $labels.kind }}: {{ $labels.user }}"
+        description: "{{ $labels.detail }}{{ if $labels.ip }} (IP {{ $labels.ip }}){{ end }}. Confirm with the person that they added or removed it. If not: remove the method in Entra, reset the password, revoke sessions."
+    - alert: EntraAppCredentialBroken
+      expr: max by (app, reason) (login_ident_app_failures_24h{job="logins",reason!="other"}) >= 10
+      for: 1h
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "App {{ $labels.app }} cannot sign in ({{ $labels.reason }}, {{ $value }} failures in 24h)"
+        description: "The integration is not working. Create a new secret in Entra > App registrations > {{ $labels.app }}, put it into the product, then delete the expired secrets. If the app is no longer used, delete it."
+    - alert: LoginRiskCollectorDown
+      expr: max by (section) (login_section_ok{job="logins",section=~"identity|admintools"}) == 0
+      for: 1h
+      labels: {severity: warning, team: security}
+      annotations:
+        summary: "Sign-in risk checks ({{ $labels.section }}) are not completing - unusual sign-ins would not be alerted"
+        description: "kubectl -n monitoring logs job/<latest login-collector job> | grep -E 'WARN (identity|admin tools)'"
